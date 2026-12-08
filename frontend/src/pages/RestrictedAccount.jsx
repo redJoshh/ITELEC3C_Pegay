@@ -1,17 +1,22 @@
-import { useEffect } from 'react'
-import { liftRestriction } from '../api/auth'
+import { useEffect, useState } from 'react'
 import logo from '../assets/pegay-logo.png'
 import { useAuth } from '../auth/auth-context'
 import useNow from '../hooks/useNow'
 
 export default function RestrictedAccount() {
-  const { user, setUser, refresh, logout } = useAuth()
+  const { user, refresh, logout } = useAuth()
   const now = useNow()
+  const [showPhone, setShowPhone] = useState(false)
   const { reason, until: restrictedUntil, strikes, max_strikes, claim } = user.restriction
 
   useEffect(() => {
     if (restrictedUntil && new Date(restrictedUntil) <= now) refresh()
   }, [restrictedUntil, now, refresh])
+
+  function contact() {
+    setShowPhone(true)
+    document.getElementById('caused').scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 
   const permanent = !restrictedUntil
   const secondsLeft = permanent ? 0 : Math.max(0, Math.floor((new Date(restrictedUntil) - now) / 1000))
@@ -23,7 +28,7 @@ export default function RestrictedAccount() {
   const dateText = (date) => new Date(date).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
 
   const tips = [
-    { icon: 'telephone-fill', title: 'Talk to the vendor', text: 'You can resolve the missed pickup directly with them.' },
+    { icon: 'telephone-fill', title: 'Talk to the vendor', text: 'They can excuse the missed pickup from their side, which unlocks you.' },
     { icon: 'hourglass-split', title: 'Wait it out', text: 'Your account unlocks by itself when the timer ends.' },
     { icon: 'key-fill', title: 'Next time, enter the code', text: 'Always submit the 4-digit pickup code after you collect.' },
   ]
@@ -61,11 +66,20 @@ export default function RestrictedAccount() {
         <div className="row g-3 mb-3">
           {claim && (
             <div className="col-md-6">
-              <div className="card p-4 h-100">
+              <div id="caused" className="card p-4 h-100">
                 <div className="pg-tiny mb-2">The claim that caused this</div>
                 <div className="fw-bold">{claim.vendor_name}</div>
                 <div className="small text-secondary">{claim.food_name}</div>
                 <div className="small text-secondary">Claimed {dateText(claim.claimed_at)}</div>
+                {showPhone && (
+                  <div className="alert alert-success d-flex align-items-center gap-3 mb-0 mt-3 pg-pop">
+                    <i className="bi bi-telephone-fill fs-4"></i>
+                    <div>
+                      <div className="small">Call or text {claim.vendor_name}</div>
+                      <a className="fs-5 fw-bold text-success-emphasis" href={`tel:${claim.phone}`}>{claim.phone}</a>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -105,13 +119,10 @@ export default function RestrictedAccount() {
 
         <div className="d-flex justify-content-center gap-2">
           {!permanent && claim && (
-            <a className="btn btn-success rounded-pill" href={`tel:${claim.phone}`}>
+            <button className="btn btn-success rounded-pill" onClick={contact}>
               <i className="bi bi-telephone-fill me-2"></i>Contact {claim.vendor_name}
-            </a>
+            </button>
           )}
-          <button className="btn btn-outline-dark rounded-pill" onClick={() => liftRestriction().then(setUser)}>
-            <i className="bi bi-unlock-fill me-2"></i>Lift restriction
-          </button>
           <button className="btn btn-outline-dark rounded-pill" onClick={logout}>
             <i className="bi bi-box-arrow-right me-2"></i>Log out
           </button>

@@ -12,11 +12,12 @@ export default function ProfileDropdown({ user, active, onLogout }) {
     ? [
         { page: 'settings', icon: 'gear-fill', label: 'Account Settings', onClick: () => navigate('/settings') },
         { page: 'profile', icon: 'person-fill', label: 'Profile', onClick: () => navigate('/profile') },
+        { page: 'help', icon: 'life-preserver', label: 'Help & Policies', onClick: () => navigate('/help') },
         { page: 'logout', icon: 'box-arrow-left', label: 'Logout', onClick: onLogout },
       ]
     : [
         { page: 'profile', icon: 'gear-fill', label: 'Account Settings', onClick: () => navigate('/profile') },
-        { page: 'settings', icon: 'life-preserver', label: 'Help & Policies', onClick: () => navigate('/settings') },
+        { page: 'help', icon: 'life-preserver', label: 'Help & Policies', onClick: () => navigate('/help') },
         { page: 'logout', icon: 'box-arrow-left', label: 'Logout', onClick: onLogout },
       ]
 

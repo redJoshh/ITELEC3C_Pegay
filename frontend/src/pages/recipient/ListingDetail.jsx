@@ -55,7 +55,7 @@ export default function ListingDetail() {
       })
   }
 
-  const claim = () => run(api.claim, (result) => toast.success('Claimed. Head over before the timer runs out.', `No vendor portal yet: the pickup code is ${result.pickup_code}.`))
+  const claim = () => run(api.claim, () => toast.success('Claimed. Head over before the timer runs out.', 'Ask the vendor for the 4-digit pickup code when you get there.'))
   const cancel = () => run(api.cancel, () => toast.success('Claim cancelled. The listing is open again.'))
 
   async function submitCode(code) {
@@ -121,7 +121,7 @@ export default function ListingDetail() {
         <div className="col-lg-5 d-flex flex-column gap-4">
           {mine && ph === 'claimed' && (
             <>
-              <PickupCodeEntry onSubmit={submitCode} />
+              <PickupCodeEntry accepted={l.claim.accepted} onSubmit={submitCode} />
               <a className="btn btn-outline-dark rounded-pill" href={directions} target="_blank">
                 <i className="bi bi-geo-alt-fill me-2"></i>Walking directions <i className="bi bi-chevron-right ms-1"></i>
               </a>

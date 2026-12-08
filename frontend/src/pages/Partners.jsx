@@ -17,6 +17,7 @@ export default function Partners() {
 
   if (!data) return <LoadingState />
 
+  const linked = data.links.filter((link) => !link.pending)
   const standing = data.links.filter((link) => link.pick_up_mode === 'standing').length
   const foodReady = data.links.reduce((total, link) => total + link.food_ready, 0)
 
@@ -34,7 +35,7 @@ export default function Partners() {
   function unlink() {
     unlinkVendor(unlinking.vendor_id).then((fresh) => {
       setData(fresh)
-      toast.success('Unlinked', `You no longer get priority claims from ${unlinking.vendor_name}.`)
+      toast.success(unlinking.pending ? 'Request cancelled' : 'Unlinked', unlinking.pending ? `${unlinking.vendor_name} will not see your request.` : `You no longer get priority claims from ${unlinking.vendor_name}.`)
       setUnlinking(null)
     })
   }
@@ -43,8 +44,8 @@ export default function Partners() {
     linkVendor(vendorId).then((fresh) => {
       setData(fresh)
       setLinking(false)
-      toast.success('Vendor linked', 'You will now get their listings during the priority window.')
-    })
+      toast.success('Request sent', 'You get their listings first once the vendor approves.')
+    }, (err) => toast.error('Could not send', err.message))
   }
 
   return (
@@ -65,7 +66,7 @@ export default function Partners() {
 
       <div className="row g-3 mb-4">
         <div className="col-md-4">
-          <StatCard value={data.links.length} label="Shops you work with" />
+          <StatCard value={linked.length} label="Shops you work with" />
         </div>
         <div className="col-md-4">
           <StatCard value={standing} label="Regular pickups set" color="warning" />
@@ -78,7 +79,7 @@ export default function Partners() {
       <div className="d-flex justify-content-between align-items-center mb-3">
         <div className="pg-tiny">Vendor partnerships</div>
         <button className="btn btn-outline-dark rounded-pill" disabled={data.other_vendors.length === 0} onClick={() => setLinking(true)}>
-          <i className="bi bi-plus-lg me-2"></i>Link a vendor
+          <i className="bi bi-plus-lg me-2"></i>Ask to link a vendor
         </button>
       </div>
 
@@ -94,7 +95,7 @@ export default function Partners() {
                   <div className="fw-bold">{link.vendor_name}</div>
                   <div className="small text-secondary">{link.address}</div>
                 </div>
-                <span className="badge rounded-pill border text-body">PRIORITY {link.priority_order}</span>
+                <span className={`badge rounded-pill ${link.pending ? 'pg-orange' : 'border text-body'}`}>{link.pending ? 'WAITING FOR APPROVAL' : `PRIORITY ${link.priority_order}`}</span>
               </div>
 
               <div className="pg-row mt-3">
@@ -107,11 +108,13 @@ export default function Partners() {
               </div>
 
               <div className="d-flex gap-2 mt-auto">
-                <button className={`btn btn-sm rounded-pill ${link.pick_up_mode === 'standing' ? 'btn-success' : 'btn-outline-dark'}`} onClick={() => setEditing(link)}>
-                  <i className="bi bi-calendar-check me-2"></i>Standing pickup
-                </button>
+                {!link.pending && (
+                  <button className={`btn btn-sm rounded-pill ${link.pick_up_mode === 'standing' ? 'btn-success' : 'btn-outline-dark'}`} onClick={() => setEditing(link)}>
+                    <i className="bi bi-calendar-check me-2"></i>Standing pickup
+                  </button>
+                )}
                 <button className="btn btn-light btn-sm rounded-pill text-danger" onClick={() => setUnlinking(link)}>
-                  Unlink
+                  {link.pending ? 'Cancel request' : 'Unlink'}
                 </button>
               </div>
             </div>
@@ -119,15 +122,16 @@ export default function Partners() {
         ))}
       </div>
 
-      {editing && <StandingPickupForm links={data.links} initial={editing} onCancel={() => setEditing(null)} onDone={savePickup} />}
+      {editing && <StandingPickupForm links={linked} initial={editing} onCancel={() => setEditing(null)} onDone={savePickup} />}
 
       {linking && <LinkVendorForm vendors={data.other_vendors} onCancel={() => setLinking(false)} onDone={link} />}
 
       <ConfirmModal
         open={Boolean(unlinking)}
-        title={`Unlink ${unlinking?.vendor_name}?`}
-        message="You will stop getting their listings during the priority window, and any regular pickup with them is removed."
-        confirmText="Unlink"
+        title={unlinking?.pending ? `Cancel your request to ${unlinking?.vendor_name}?` : `Unlink ${unlinking?.vendor_name}?`}
+        message={unlinking?.pending ? 'The vendor will no longer see your request.' : 'You will stop getting their listings during the priority window, and any regular pickup with them is removed. To link again, the vendor has to approve you.'}
+        confirmText={unlinking?.pending ? 'Cancel request' : 'Unlink'}
+        cancelText="Keep"
         onConfirm={unlink}
         onCancel={() => setUnlinking(null)}
       />
@@ -145,7 +149,7 @@ function LinkVendorForm({ vendors, onCancel, onDone }) {
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content">
             <div className="modal-header">
-              <h5 className="modal-title fw-bold">Link a vendor</h5>
+              <h5 className="modal-title fw-bold">Ask to link a vendor</h5>
               <button type="button" className="btn-close" onClick={onCancel}></button>
             </div>
             <div className="modal-body">
@@ -157,13 +161,14 @@ function LinkVendorForm({ vendors, onCancel, onDone }) {
                   </option>
                 ))}
               </select>
+              <div className="small text-secondary mt-2">The vendor has to approve your request before you get their food first.</div>
             </div>
             <div className="modal-footer">
               <button className="btn btn-outline-dark rounded-pill" onClick={onCancel}>
                 Cancel
               </button>
               <button className="btn btn-success rounded-pill" onClick={() => onDone(vendorId)}>
-                Link
+                Send request
               </button>
             </div>
           </div>

@@ -40,10 +40,11 @@ export function createSeed() {
       { user_id: 1, role_id: 4, full_name: 'Donjan Cagurangan', email: 'recipient@pegay.test', password: 'password', phone_number: '+63 912 345 6789', picture_with_id: 'student-id.jpg', avatar: null, is_verified: true, is_active: true, created_at: '2020-05-12T08:00:00.000Z' },
       { user_id: 2, role_id: 3, full_name: 'Lauryan Amigo', email: 'charity@pegay.test', password: 'password', phone_number: '+63 917 482 1356', picture_with_id: 'permit.jpg', avatar: null, is_verified: true, is_active: true, created_at: '2026-06-01T08:00:00.000Z' },
       { user_id: 3, role_id: 4, full_name: 'Guill Domingo', email: 'restricted@pegay.test', password: 'password', phone_number: '+63 918 654 7291', picture_with_id: 'student-id.jpg', avatar: null, is_verified: true, is_active: true, created_at: '2026-01-10T08:00:00.000Z' },
+      { user_id: 4, role_id: 3, full_name: 'Karl Atienza', email: 'helpinghands@pegay.test', password: 'password', phone_number: '+63 905 731 2849', picture_with_id: 'permit.jpg', avatar: null, is_verified: true, is_active: true, created_at: '2026-03-01T08:00:00.000Z' },
       ...vendors.map((vendor, i) => ({
         user_id: 10 + i,
         role_id: 2,
-        full_name: vendor[0],
+        full_name: i === 0 ? 'Jarvey Cabillo' : vendor[0],
         email: `vendor${i + 1}@pegay.test`,
         password: 'password',
         phone_number: vendor[1],
@@ -83,18 +84,31 @@ export function createSeed() {
         is_verified: true,
         is_active: true,
       },
+      {
+        charity_id: 2,
+        user_id: 4,
+        charity_name: 'Helping Hands Philippines',
+        registration_number: 'NGO-51907',
+        organization_type: 'Community organization',
+        service_area: 'Sampaloc, Manila',
+        contact_role: 'Volunteer Lead',
+        is_verified: true,
+        is_active: true,
+      },
     ],
 
     pick_ups: [
       { pick_up_id: 1, pick_up_mode: 'standing', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], standing_pickup_start: '19:00', standing_pickup_end: '19:30' },
       { pick_up_id: 2, pick_up_mode: 'manual', days: [], standing_pickup_start: null, standing_pickup_end: null },
       { pick_up_id: 3, pick_up_mode: 'standing', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], standing_pickup_start: '17:30', standing_pickup_end: '18:00' },
+      { pick_up_id: 4, pick_up_mode: 'manual', days: [], standing_pickup_start: null, standing_pickup_end: null },
     ],
 
     vendor_charity_links: [
       { id: 1, vendor_id: 1, charity_id: 1, pick_up_id: 1, priority_order: 1 },
       { id: 2, vendor_id: 2, charity_id: 1, pick_up_id: 2, priority_order: 1 },
       { id: 3, vendor_id: 3, charity_id: 1, pick_up_id: 3, priority_order: 1 },
+      { id: 4, vendor_id: 1, charity_id: 2, pick_up_id: 4, priority_order: null, pending: true },
     ],
 
     listings: [
@@ -106,12 +120,19 @@ export function createSeed() {
       listing(6, 7, 'Chicken Adobo Meals', 'Chicken adobo with rice, 6 packs.', 'Ring the bell at the gate.', 6, 1500, 0, -1400),
       listing(7, 1, 'Wheat Bread Loaves', '12 loaves of wheat bread.', 'Pick up at the back door.', 12, 2900, 0, -2800),
       listing(8, 2, 'Deli Sandwiches', 'Ham and cheese sandwiches, 10 pieces.', 'Ask the cashier.', 10, 300, 0, -60),
+      listing(9, 1, 'Assorted Bread', 'Assorted bread from the afternoon batch, 20 pieces.', 'Bring a bag.', 20, 4300, 0, -4200),
+      listing(10, 1, 'Spanish Bread', 'Spanish bread, 15 pieces.', 'Ask at the counter.', 15, 5800, 0, -5700),
+      listing(11, 1, 'Cheese Rolls', 'Cheese rolls, 10 pieces.', 'Bring a bag.', 10, 1450, 0, -1350),
+      listing(12, 1, 'Monay and Putok', 'Monay and putok, 8 pieces.', 'Ask at the counter.', 8, 100, 0, 120),
     ],
 
     claims: [
       { claim_id: 1, user_id: 1, listing_id: 6, claimed_at: minutesFromNow(-1490), picked_up_at: minutesFromNow(-1450), rejected: false, pickup_code: '4821', pickup_code_expiration: 0 },
       { claim_id: 2, user_id: 2, listing_id: 7, claimed_at: minutesFromNow(-2890), picked_up_at: minutesFromNow(-2850), rejected: false, pickup_code: '7310', pickup_code_expiration: 0 },
       { claim_id: 3, user_id: 3, listing_id: 8, claimed_at: minutesFromNow(-290), picked_up_at: null, rejected: false, pickup_code: '5532', pickup_code_expiration: 0 },
+      { claim_id: 4, user_id: 2, listing_id: 9, claimed_at: minutesFromNow(-4290), picked_up_at: minutesFromNow(-4250), rejected: false, pickup_code: '2204', pickup_code_expiration: 0 },
+      { claim_id: 5, user_id: 1, listing_id: 10, claimed_at: minutesFromNow(-5790), picked_up_at: minutesFromNow(-5750), rejected: false, pickup_code: '9017', pickup_code_expiration: 0 },
+      { claim_id: 6, user_id: 4, listing_id: 12, claimed_at: minutesFromNow(-15), picked_up_at: null, rejected: false, pickup_code: '6148', pickup_code_expiration: 0 },
     ],
 
     follows: [{ follow_id: 1, user_id: 1, vendor_id: 5 }],
@@ -121,6 +142,10 @@ export function createSeed() {
       { notification_id: 2, notification_name: 'Priority window closing soon' },
       { notification_id: 3, notification_name: 'Pickup confirmation' },
       { notification_id: 4, notification_name: 'Weekly redirected-meals summary' },
+      { notification_id: 5, notification_name: 'New claim on your listing', role: 'vendor' },
+      { notification_id: 6, notification_name: 'Charity window ended with no claim', role: 'vendor' },
+      { notification_id: 7, notification_name: 'Pickup confirmation', role: 'vendor' },
+      { notification_id: 8, notification_name: 'Weekly redirected-meals summary', role: 'vendor' },
     ],
 
     notification_preferences: [
@@ -128,6 +153,10 @@ export function createSeed() {
       { preference_id: 2, user_id: 2, notification_id: 2, is_subscribed: true },
       { preference_id: 3, user_id: 2, notification_id: 3, is_subscribed: false },
       { preference_id: 4, user_id: 2, notification_id: 4, is_subscribed: true },
+      { preference_id: 5, user_id: 10, notification_id: 5, is_subscribed: true },
+      { preference_id: 6, user_id: 10, notification_id: 6, is_subscribed: true },
+      { preference_id: 7, user_id: 10, notification_id: 7, is_subscribed: false },
+      { preference_id: 8, user_id: 10, notification_id: 8, is_subscribed: true },
     ],
   }
 }

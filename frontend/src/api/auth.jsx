@@ -3,6 +3,7 @@ import { toUser } from './rules'
 
 export function loginAs(email) {
   const user = db().users.find((item) => item.email === email)
+  if (!user.is_active) return fail('This account was deactivated.', 403)
   const token = crypto.randomUUID()
   db().sessions.push({ token, user_id: user.user_id })
   localStorage.setItem('pegay-token', token)
@@ -21,13 +22,4 @@ export function logout() {
   commit()
   localStorage.removeItem('pegay-token')
   return respond(null)
-}
-
-export function liftRestriction() {
-  const user = currentUser()
-  db()
-    .claims.filter((claim) => claim.user_id === user.user_id && !claim.picked_up_at)
-    .forEach((claim) => (claim.rejected = true))
-  commit()
-  return respond(toUser(user))
 }

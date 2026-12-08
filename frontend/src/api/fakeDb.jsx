@@ -1,6 +1,6 @@
 import { createSeed } from './seed'
 
-const KEY = 'pegay-fake-db-v2'
+const KEY = 'pegay-fake-db-v5'
 
 let data = JSON.parse(localStorage.getItem(KEY)) || createSeed()
 data.follows ??= []

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export default function PickupCodeEntry({ onSubmit }) {
+export default function PickupCodeEntry({ accepted, onSubmit }) {
   const [digits, setDigits] = useState(['', '', '', ''])
   const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -43,6 +43,12 @@ export default function PickupCodeEntry({ onSubmit }) {
         </div>
       </div>
 
+      {!accepted && (
+        <div className="alert alert-warning small py-2">
+          <i className="bi bi-hourglass-split me-2"></i>The vendor has not accepted your claim yet. You can enter the code once they do.
+        </div>
+      )}
+
       <div className="code-boxes mb-3">
         {digits.map((digit, i) => (
           <input
@@ -50,6 +56,7 @@ export default function PickupCodeEntry({ onSubmit }) {
             value={digit}
             inputMode="numeric"
             className="form-control"
+            disabled={!accepted}
             onChange={(e) => setDigit(i, e)}
             onKeyDown={(e) => goBack(i, e)}
           />
@@ -58,7 +65,7 @@ export default function PickupCodeEntry({ onSubmit }) {
 
       {message && <div className={`alert alert-${message.color} small py-2`}>{message.text}</div>}
 
-      <button className="btn btn-success rounded-pill w-100 mb-3" disabled={code.length < 4 || busy} onClick={submit}>
+      <button className="btn btn-success rounded-pill w-100 mb-3" disabled={!accepted || code.length < 4 || busy} onClick={submit}>
         {busy ? 'Checking...' : 'Confirm pickup'}
       </button>
 

@@ -7,6 +7,7 @@ import logo from '../assets/pegay-logo.png'
 const accounts = [
   { email: 'recipient@pegay.test', label: 'Recipient', detail: 'Browse and claim free food', icon: 'person-fill', color: 'success' },
   { email: 'charity@pegay.test', label: 'Charity Partner', detail: 'Priority claims and account settings', icon: 'heart-fill', color: 'warning' },
+  { email: 'vendor1@pegay.test', label: 'Vendor', detail: 'Post surplus food and confirm pickups', icon: 'shop', color: 'success' },
   { email: 'restricted@pegay.test', label: 'Restricted Account', detail: 'See the suspended account screen', icon: 'lock-fill', color: 'danger' },
 ]
 

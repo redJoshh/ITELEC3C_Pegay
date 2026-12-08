@@ -11,7 +11,7 @@ export function getFollows() {
     follows.map((follow) => {
       const vendor = db().vendor_profiles.find((item) => item.vendor_id === follow.vendor_id)
       const listings = db().listings.filter(
-        (item) => item.vendor_id === follow.vendor_id && new Date(item.pickup_end) > Date.now() && !activeClaim(item) && !isLocked(user, item),
+        (item) => item.vendor_id === follow.vendor_id && item.listing_status !== 'cancelled' && new Date(item.pickup_end) > Date.now() && !activeClaim(item) && !isLocked(user, item),
       )
       return {
         follow_id: follow.follow_id,

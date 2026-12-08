@@ -17,7 +17,8 @@ function linksOf(charity) {
         vendor_name: vendor.vendor_name,
         address: vendor.address,
         priority_order: link.priority_order,
-        food_ready: db().listings.filter((item) => item.vendor_id === link.vendor_id && new Date(item.pickup_end) > Date.now() && !activeClaim(item)).length,
+        pending: Boolean(link.pending),
+        food_ready: db().listings.filter((item) => item.vendor_id === link.vendor_id && item.listing_status !== 'cancelled' && new Date(item.pickup_end) > Date.now() && !activeClaim(item)).length,
         pick_up_mode: pickup.pick_up_mode,
         days: pickup.days,
         standing_pickup_start: pickup.standing_pickup_start,
@@ -31,7 +32,7 @@ export function getCharitySettings() {
   const charity = myCharity()
   if (!charity) return fail('Only charity partners have these settings.', 403)
 
-  const links = linksOf(charity)
+  const links = linksOf(charity).filter((link) => !link.pending)
   const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
   const mealsThisMonth = db()
     .claims.filter((claim) => claim.user_id === user.user_id && claim.picked_up_at && new Date(claim.picked_up_at) >= startOfMonth)
@@ -53,7 +54,9 @@ export function getCharitySettings() {
       phone_number: user.phone_number,
     },
     links,
-    notifications: db().notifications.map((notification) => ({
+    notifications: db()
+      .notifications.filter((notification) => !notification.role)
+      .map((notification) => ({
       notification_id: notification.notification_id,
       notification_name: notification.notification_name,
       is_subscribed: preferences.some((pref) => pref.notification_id === notification.notification_id && pref.is_subscribed),
@@ -145,6 +148,9 @@ export function getPartners() {
 export function linkVendor(vendorId) {
   const charity = myCharity()
   if (!charity) return fail('Only charity partners can link vendors.', 403)
+  if (!charity.is_verified) return fail('Your charity must be verified before you can ask a vendor to link.', 403)
+  if (!db().vendor_profiles.some((vendor) => vendor.vendor_id === vendorId && vendor.is_active)) return fail('This vendor is not available.', 404)
+  if (db().vendor_charity_links.some((link) => link.charity_id === charity.charity_id && link.vendor_id === vendorId)) return fail('You already asked or linked with this vendor.')
 
   const pickUpId = nextId('pick_ups', 'pick_up_id')
   db().pick_ups.push({ pick_up_id: pickUpId, pick_up_mode: 'manual', days: [], standing_pickup_start: null, standing_pickup_end: null })
@@ -153,7 +159,8 @@ export function linkVendor(vendorId) {
     vendor_id: vendorId,
     charity_id: charity.charity_id,
     pick_up_id: pickUpId,
-    priority_order: db().vendor_charity_links.filter((link) => link.vendor_id === vendorId).length + 1,
+    priority_order: null,
+    pending: true,
   })
   return getPartners()
 }
@@ -163,7 +170,12 @@ export function unlinkVendor(vendorId) {
   if (!charity) return fail('Only charity partners can unlink vendors.', 403)
 
   const link = db().vendor_charity_links.find((row) => row.charity_id === charity.charity_id && row.vendor_id === vendorId)
+  if (!link) return fail('You are not linked with this vendor.', 404)
   db().pick_ups = db().pick_ups.filter((row) => row.pick_up_id !== link.pick_up_id)
   db().vendor_charity_links = db().vendor_charity_links.filter((row) => row !== link)
+  db()
+    .vendor_charity_links.filter((row) => row.vendor_id === vendorId && !row.pending)
+    .sort((a, b) => a.priority_order - b.priority_order)
+    .forEach((row, i) => (row.priority_order = i + 1))
   return getPartners()
 }

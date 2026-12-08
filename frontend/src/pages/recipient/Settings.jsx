@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useAuth } from '../../auth/auth-context'
+import { contacts, help } from './helpContent'
 
 const tabs = [
   { key: 'policies', label: 'Policies', icon: 'shield-check' },
@@ -7,86 +9,10 @@ const tabs = [
   { key: 'help', label: 'Help Center', icon: 'question-circle' },
 ]
 
-const policies = [
-  {
-    title: 'Privacy policy',
-    icon: 'shield-lock-fill',
-    color: 'pg-green',
-    items: [
-      'We keep your name, email, phone number and the ID photo you uploaded so we can verify that you are a real person.',
-      'Your location is only used when you press Use my location. It stays in your browser and is never saved on our servers.',
-      'Vendors only see your name when you claim their food. They never see your email or ID.',
-      'We do not sell or share your details with anyone outside Pegay.',
-    ],
-  },
-  {
-    title: 'Food safety policy',
-    icon: 'egg-fried',
-    color: 'pg-orange',
-    items: [
-      'Food on Pegay is surplus food given for free. Vendors are responsible for storing and handling it safely.',
-      'Check the food before you eat it. If it looks or smells wrong, do not eat it and tell the vendor.',
-      'If you have allergies, ask the vendor about the ingredients before you take the food.',
-      'Pegay connects people with food but does not cook, store or inspect it.',
-    ],
-  },
-]
-
-const agreement = [
-  ['Accepting the agreement', 'By creating an account you agree to this user agreement, our policies and the claiming rules. If you do not agree, please do not use Pegay.'],
-  ['Who can use Pegay', 'You must give your real name and a valid ID. One person can only have one account.'],
-  ['Claimed food', 'Food you claim is for you, your household or your organization. You may not sell it or trade it.'],
-  ['Keeping your account safe', 'Keep your password and OTP codes private. You are responsible for anything done with your account.'],
-  ['Restrictions and bans', 'Pegay may restrict or ban accounts that break the rules, give false details or treat vendors badly.'],
-  ['Changes', 'We may update this agreement. We will tell you in the app when it changes. You can stop using Pegay at any time.'],
-]
-
-const rules = [
-  {
-    title: 'Before you claim',
-    icon: 'search',
-    items: ['Only claim food you will really pick up.', 'Claim one listing at a time and finish it first.', 'Partners only listings stay locked until they open to everyone.'],
-  },
-  {
-    title: 'After you claim',
-    icon: 'person-walking',
-    items: ['Go to the vendor before the pickup window closes.', 'If you cannot make it, cancel your claim so someone else can take the food.', 'Bring your own container or bag when the vendor asks for one.'],
-  },
-  {
-    title: 'At the pickup',
-    icon: 'bag-check',
-    items: ['Ask the vendor for the 4-digit pickup code and enter it on the listing.', 'Be polite to the vendor and their staff.', 'The food is for you, your household or your organization. Do not sell it.'],
-  },
-]
-
-const penalties = [
-  { violation: 'First missed pickup', result: 'Restricted for 24 hours', color: 'warning' },
-  { violation: 'Second missed pickup', result: 'Restricted for 48 hours', color: 'warning' },
-  { violation: 'Third missed pickup', result: 'Permanently banned', color: 'danger' },
-  { violation: 'Fake details or more than one account', result: 'Account may be banned', color: 'danger' },
-  { violation: 'Selling claimed food or being rude to vendors', result: 'Account may be restricted or banned', color: 'danger' },
-]
-
-const contacts = [
-  { icon: 'envelope-fill', label: 'Email', value: 'support@pegay.test', href: 'mailto:support@pegay.test' },
-  { icon: 'telephone-fill', label: 'Phone', value: '+63 917 000 0000', href: 'tel:+639170000000' },
-  { icon: 'facebook', label: 'Facebook', value: 'Pegay PH' },
-  { icon: 'geo-alt-fill', label: 'Office', value: 'Frassati Building, UST, España Blvd., Sampaloc, Manila' },
-  { icon: 'clock-fill', label: 'Support hours', value: 'Monday to Saturday, 8:00 AM to 8:00 PM' },
-]
-
-const questions = [
-  ['How do I claim food?', 'Go to Available Now, open a listing and tap Claim this listing. Then walk to the vendor before the timer runs out.'],
-  ['Where do I get the pickup code?', 'The vendor gives you the 4-digit code when you collect the food. Enter it on the listing page to finish the pickup.'],
-  ['Why is a listing locked?', 'It is in the partners only window, so linked charities can claim it first. Its details show when it opens to everyone.'],
-  ['Can I cancel a claim?', 'Yes. Open the listing and tap Cancel claim. The food opens up for others straight away.'],
-  ['Why is my account restricted?', 'You claimed food but did not enter the pickup code before the window closed. Wait for the timer to end or talk to the vendor.'],
-  ['How do I save a vendor?', 'Open one of their listings and tap Save vendor next to their name. You can see all saved vendors in the Saved tab.'],
-  ['Why are the distances wrong?', 'Distances start from the Frassati Building, UST. Tap Use my location on Available Now to measure from where you are.'],
-]
-
 export default function Settings() {
+  const { user } = useAuth()
   const [tab, setTab] = useState('policies')
+  const content = help[user.role_name]
 
   return (
     <div>
@@ -102,15 +28,15 @@ export default function Settings() {
         ))}
       </div>
 
-      {tab === 'policies' && <Policies />}
-      {tab === 'agreement' && <Agreement />}
-      {tab === 'rules' && <Rules />}
-      {tab === 'help' && <Help />}
+      {tab === 'policies' && <Policies policies={content.policies} />}
+      {tab === 'agreement' && <Agreement agreement={content.agreement} />}
+      {tab === 'rules' && <Rules rules={content.rules} penalties={content.penalties} note={content.note} />}
+      {tab === 'help' && <Help questions={content.questions} tip={content.tip} />}
     </div>
   )
 }
 
-function Policies() {
+function Policies({ policies }) {
   return (
     <div className="row g-4">
       {policies.map((policy) => (
@@ -140,7 +66,7 @@ function Policies() {
   )
 }
 
-function Agreement() {
+function Agreement({ agreement }) {
   return (
     <div className="card p-4 p-md-5 mx-auto" style={{ maxWidth: 860 }}>
       <div className="text-center mb-4">
@@ -164,7 +90,7 @@ function Agreement() {
   )
 }
 
-function Rules() {
+function Rules({ rules, penalties, note }) {
   return (
     <div className="d-flex flex-column gap-4">
       <div className="row g-4">
@@ -215,13 +141,13 @@ function Rules() {
 
       <div className="alert alert-warning d-flex align-items-center gap-2 small mb-0">
         <i className="bi bi-info-circle-fill"></i>
-        A missed pickup means you claimed food but did not enter the pickup code before the window closed.
+        {note}
       </div>
     </div>
   )
 }
 
-function Help() {
+function Help({ questions, tip }) {
   return (
     <div className="row g-4">
       <div className="col-lg-8">
@@ -259,7 +185,7 @@ function Help() {
         </div>
         <div className="alert alert-warning d-flex gap-2 small mb-0">
           <i className="bi bi-info-circle-fill"></i>
-          <span>For a problem with a pickup, call the vendor first. Their number is on the listing page.</span>
+          <span>{tip}</span>
         </div>
       </div>
     </div>

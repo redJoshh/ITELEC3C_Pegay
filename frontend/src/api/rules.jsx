@@ -13,10 +13,11 @@ export function partnersOnlyUntil(listing) {
 
 export function isLinkedCharity(user, vendorId) {
   const charity = charityOf(user)
-  return Boolean(charity) && db().vendor_charity_links.some((link) => link.charity_id === charity.charity_id && link.vendor_id === vendorId)
+  return Boolean(charity) && db().vendor_charity_links.some((link) => link.charity_id === charity.charity_id && link.vendor_id === vendorId && !link.pending)
 }
 
 export function canSee(user, listing) {
+  if (listing.listing_status === 'cancelled') return false
   const claim = activeClaim(listing)
   if (claim) return claim.user_id === user.user_id || new Date(listing.pickup_end) > Date.now()
   return new Date(listing.pickup_end) > Date.now()
@@ -61,6 +62,7 @@ export function toListing(listing, user) {
           full_name: claimer.full_name,
           claimed_at: claim.claimed_at,
           picked_up_at: claim.picked_up_at,
+          accepted: Boolean(claim.accepted),
           is_mine: claim.user_id === user.user_id,
         }
       : null,
@@ -99,6 +101,7 @@ export function restrictionFor(user) {
 
 export function toUser(user) {
   const charity = charityOf(user)
+  const vendor = db().vendor_profiles.find((item) => item.user_id === user.user_id)
 
   return {
     user_id: user.user_id,
@@ -115,5 +118,6 @@ export function toUser(user) {
     charity: charity
       ? { charity_id: charity.charity_id, charity_name: charity.charity_name, contact_role: charity.contact_role, is_verified: charity.is_verified }
       : null,
+    vendor: vendor ? { vendor_id: vendor.vendor_id, vendor_name: vendor.vendor_name } : null,
   }
 }
