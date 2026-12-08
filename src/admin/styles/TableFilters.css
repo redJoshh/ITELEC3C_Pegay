@@ -1,0 +1,408 @@
+.table-filters {
+  margin-bottom: 20px;
+}
+
+/* Main Filter Row */
+.filters-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: white;
+  padding: 15px 20px;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.03);
+  border: 1px solid rgba(0, 0, 0, 0.03);
+}
+
+.filter-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 1. Search Input - First */
+.search-container {
+  flex: 0 0 auto;
+}
+
+.search-input {
+  padding: 10px 15px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: 'Nunito', sans-serif;
+  min-width: 300px;
+  transition: all 0.3s ease;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #67B044;
+  box-shadow: 0 0 0 3px rgba(103, 176, 68, 0.1);
+}
+
+.search-input::placeholder {
+  color: #999;
+}
+
+/* 2. Filter Button with Dropdown - Second */
+.filter-dropdown-container {
+  position: relative;
+}
+
+.filter-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #e0e0e0;
+  background: white;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'Nunito', sans-serif;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.filter-toggle-btn:hover,
+.filter-toggle-btn.active {
+  border-color: #67B044;
+  color: #67B044;
+  background-color: #f9fdf8;
+}
+
+.filter-toggle-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Filter Dropdown Panel */
+.filter-dropdown-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 320px;
+  max-height: 500px;
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  animation: slideDown 0.2s ease-out;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.filter-panel-content {
+  padding: 20px;
+}
+
+/* Scrollbar Styling */
+.filter-dropdown-panel::-webkit-scrollbar {
+  width: 8px;
+}
+
+.filter-dropdown-panel::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.filter-dropdown-panel::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 10px;
+}
+
+.filter-dropdown-panel::-webkit-scrollbar-thumb:hover {
+  background: #888;
+}
+
+/* Firefox Scrollbar */
+.filter-dropdown-panel {
+  scrollbar-color: #c1c1c1 #f1f1f1;
+  scrollbar-width: thin;
+}
+
+.filter-panel-group {
+  margin-bottom: 16px;
+}
+
+.filter-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #666;
+  margin-bottom: 6px;
+  font-family: 'Nunito', sans-serif;
+}
+
+.filter-panel-select {
+  width: 100%;
+  padding: 10px 12px;
+  padding-right: 32px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: 'Nunito', sans-serif;
+  background-color: white;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.filter-panel-select:focus {
+  outline: none;
+  border-color: #67B044;
+  box-shadow: 0 0 0 3px rgba(103, 176, 68, 0.1);
+}
+
+/* Checkbox Filters in Panel */
+.filter-panel-checkboxes {
+  margin-bottom: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.filter-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: 'Nunito', sans-serif;
+  color: #666;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.filter-checkbox-label:hover {
+  color: #67B044;
+}
+
+.filter-checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #67B044;
+}
+
+/* Action Buttons in Panel */
+.filter-panel-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.filter-revert-btn,
+.filter-apply-btn {
+  flex: 1;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'Nunito', sans-serif;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.filter-revert-btn {
+  background: #f5f5f5;
+  color: #666;
+}
+
+.filter-revert-btn:hover {
+  background: #e0e0e0;
+}
+
+.filter-apply-btn {
+  background: #2196F3;
+  color: white;
+}
+
+.filter-apply-btn:hover {
+  background: #1976D2;
+  box-shadow: 0 2px 8px rgba(33, 150, 243, 0.3);
+}
+
+/* 3. Sort Buttons - Third */
+.sort-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.sort-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid #e0e0e0;
+  background-color: white;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Nunito', sans-serif;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.sort-btn:hover {
+  border-color: #67B044;
+  color: #67B044;
+  background-color: #f9fdf8;
+}
+
+.sort-btn.active {
+  background-color: #67B044;
+  color: white;
+  border-color: #67B044;
+}
+
+.sort-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 4. Pagination - Fourth */
+.pagination-select {
+  padding: 10px 15px;
+  padding-right: 30px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: 'Nunito', sans-serif;
+  background-color: white;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 70px;
+  text-align: left;
+}
+
+.pagination-select:focus {
+  outline: none;
+  border-color: #67B044;
+  box-shadow: 0 0 0 3px rgba(103, 176, 68, 0.1);
+}
+
+/* Archive Toggle - Right Side */
+.archive-container {
+  margin-left: auto;
+}
+
+.archive-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 2px solid #e0e0e0;
+  background-color: white;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'Nunito', sans-serif;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.archive-toggle-btn:hover {
+  border-color: #67B044;
+  color: #67B044;
+  background-color: #f9fdf8;
+}
+
+.archive-toggle-btn.active {
+  background-color: #67B044;
+  color: white;
+  border-color: #67B044;
+}
+
+.archive-toggle-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .search-input {
+    min-width: 220px;
+  }
+}
+
+@media (max-width: 768px) {
+  .filters-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .filter-item,
+  .search-container,
+  .sort-buttons,
+  .pagination-container,
+  .archive-container {
+    width: 100%;
+  }
+
+  .search-input {
+    width: 100%;
+    min-width: unset;
+  }
+
+  .sort-buttons {
+    justify-content: space-between;
+  }
+
+  .sort-btn {
+    flex: 1;
+  }
+
+  .pagination-select {
+    width: 100%;
+  }
+
+  .archive-container {
+    margin-left: 0;
+  }
+
+  .archive-toggle-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .filter-dropdown-panel {
+    left: 0;
+    right: 0;
+    min-width: unset;
+  }
+}
