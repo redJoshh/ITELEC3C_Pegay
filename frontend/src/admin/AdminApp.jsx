@@ -1,10 +1,10 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
-import Login from './admin/Login'
-import OTPVerification from './admin/OTPVerification'
-import Dashboard from './admin/Dashboard'
-import CharityMgmt from './admin/CharityMgmt'
-import VendorMgmt from './admin/VendorMgmt'
-import UserMgmt from './admin/UserMgmt'
+import Login from './Login'
+import OTPVerification from './OTPVerification'
+import Dashboard from './Dashboard'
+import CharityMgmt from './CharityMgmt'
+import VendorMgmt from './VendorMgmt'
+import UserMgmt from './UserMgmt'
 
 function App() {
   return (
@@ -16,6 +16,7 @@ function App() {
         <Route path="/admin/charity" element={<CharityMgmt />} />
         <Route path="/admin/vendor" element={<VendorMgmt />} />
         <Route path="/admin/user" element={<UserMgmt />} />
+        <Route path="/admin" element={<Login />} />
         <Route path="/" element={<Login />} />
       </Routes>
     </Router>

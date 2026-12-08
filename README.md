@@ -29,7 +29,7 @@ npm install
 npm run dev
 ```
 
-The app runs at `http://localhost:5173`.
+The app runs at `http://localhost:5173`. The Admin panel is at `http://localhost:5173/admin/login` (served from `admin.html`).
 
 ### Running the Scheduler
 
