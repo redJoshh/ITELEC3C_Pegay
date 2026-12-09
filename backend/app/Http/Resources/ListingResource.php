@@ -3,7 +3,9 @@
 namespace App\Http\Resources;
 
 use App\Actions\Listings\ListingViewer;
+use App\Enums\ClaimStatus;
 use App\Enums\ListingStatus;
+use App\Models\Claim;
 use App\Models\Listing;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -15,12 +17,18 @@ use Illuminate\Support\Facades\Storage;
  * During the partners-only window a non-partner gets only the locked stub: no vendor,
  * no location, no description. The pickup code is never part of this shape.
  *
+ * `claim` is filled only when a claim is passed in (the B3 detail view); B2 browse
+ * never shows claimed listings, so it passes none and gets `claim: null`.
+ *
  * @mixin Listing
  */
 class ListingResource extends JsonResource
 {
-    public function __construct(Listing $listing, private readonly ListingViewer $viewer)
-    {
+    public function __construct(
+        Listing $listing,
+        private readonly ListingViewer $viewer,
+        private readonly ?Claim $claim = null,
+    ) {
         parent::__construct($listing);
     }
 
@@ -76,16 +84,47 @@ class ListingResource extends JsonResource
                 'lat' => $vendor->latitude,
                 'lng' => $vendor->longitude,
             ] : null,
-            'claim' => null,
+            'claim' => $this->claimShape(),
+        ];
+    }
+
+    /**
+     * Who holds the listing. Never the pickup code: only the vendor's views show it.
+     *
+     * @return array{claim_id: int, user_id: int, full_name: ?string, status: string, claimed_at: mixed, picked_up_at: mixed, accepted: bool, is_mine: bool}|null
+     */
+    private function claimShape(): ?array
+    {
+        if (! $this->claim) {
+            return null;
+        }
+
+        return [
+            'claim_id' => $this->claim->id,
+            'user_id' => $this->claim->user_id,
+            'full_name' => $this->claim->user?->full_name,
+            'status' => $this->claim->status->value,
+            'claimed_at' => $this->claim->claimed_at,
+            'picked_up_at' => $this->claim->picked_up_at,
+            'accepted' => $this->claim->accepted_at !== null
+                || in_array($this->claim->status, [ClaimStatus::Accepted, ClaimStatus::PickedUp], true),
+            'is_mine' => (int) $this->claim->user_id === $this->viewer->user->id,
         ];
     }
 
     /**
      * A priority listing whose window has passed is already open to everyone,
-     * even if the scheduler has not flipped its status yet.
+     * even if the scheduler has not flipped its status yet. Likewise a live listing whose
+     * pickup window has ended is reported as expired.
      */
     private function effectiveStatus(): ListingStatus
     {
+        $isLive = in_array($this->listing_status, [ListingStatus::Priority, ListingStatus::Public, ListingStatus::Claimed], true);
+
+        if ($isLive && $this->pickup_end->isPast()) {
+            return ListingStatus::Expired;
+        }
+
         if ($this->listing_status === ListingStatus::Priority && ! $this->priority_ends_at?->isFuture()) {
             return ListingStatus::Public;
         }
