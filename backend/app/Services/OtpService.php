@@ -11,7 +11,7 @@ class OtpService
     public function secondsUntilResend(User $user): int
     {
         $last = $user->otps()->latest('id')->first();
-        if (!$last) {
+        if (! $last) {
             return 0;
         }
 
@@ -36,7 +36,7 @@ class OtpService
 
         Mail::raw(
             "Your login code is {$code}. It expires in {$minutes} minutes.",
-            fn($message) => $message->to($user->email)->subject('Your Pegay login code')
+            fn ($message) => $message->to($user->email)->subject('Your Pegay login code')
         );
     }
 
@@ -45,7 +45,7 @@ class OtpService
         $otp = $user->otps()->latest('id')->first();
         $maxAttempts = (int) config('pegay.otp.max_attempts', 5);
 
-        if (!$otp || $otp->expires_at->isPast() || $otp->attempts >= $maxAttempts) {
+        if (! $otp || $otp->expires_at->isPast() || $otp->attempts >= $maxAttempts) {
             return false;
         }
 

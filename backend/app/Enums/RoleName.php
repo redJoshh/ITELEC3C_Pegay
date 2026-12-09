@@ -9,5 +9,3 @@ enum RoleName: string
     case Charity = 'charity';
     case Recipient = 'recipient';
 }
-
-?>

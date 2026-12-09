@@ -1,0 +1,233 @@
+# Pegay API contract (Sprint 0, S0-3)
+
+This is the agreement between the backend and the frontend. Each frontend client in `frontend/src/api/*.jsx` is replaced by `fetch` calls to these endpoints, one client at a time. The response shapes copy what the fake DB returns today, so the pages do not change.
+
+- **Base URL:** `http://localhost:8000/api`. The frontend uses `VITE_API_URL`. The team decided not to add a `/v1` prefix.
+- **Auth:** send `Authorization: Bearer <token>` (a Sanctum token from `POST /auth/otp/verify`), `Accept: application/json` and `Content-Type: application/json`. File uploads use `multipart/form-data` instead.
+- **IDs:** database tables use `id`. Responses use the frontend's names: `user_id`, `listing_id`, `claim_id`, `vendor_id`, `charity_id`.
+- **Times:** always ISO-8601 in UTC, e.g. `2026-12-10T09:30:00.000000Z`. Clock times in pickup settings (`standing_pickup_start`) are `HH:MM`.
+
+**Owners:** Dev A owns `routes/api/auth.php`, `me.php` and `admin.php`. Dev B owns `routes/api/listings.php`, `claims.php` and `partners.php`.
+
+---
+
+## 1. Conventions everyone uses
+
+### Errors
+```json
+{ "message": "Someone else claimed this listing first.", "errors": { "field": ["Why it failed."] } }
+```
+`errors` appears only on `422` validation failures. The frontend shows `message`.
+
+| Status | Meaning |
+|---|---|
+| 401 | Not logged in, or the token was revoked |
+| 403 | Logged in, but this role, an unverified account, a deactivated account or a restriction blocks the action |
+| 404 | Record not found, or not visible to this user (`"Record not found."`) |
+| 409 | Lost a race. The main case is a claim on a listing someone else just claimed |
+| 422 | Validation failed, or a business rule refused the action |
+| 429 | Too many requests (login/OTP throttles, OTP resend cooldown) |
+
+### Pagination
+List endpoints that can grow use Laravel's resource paginator. The default is `per_page=15` and the maximum is `50`. The query string takes `?page=2&per_page=15`.
+```json
+{
+  "data": [ ... ],
+  "links": { "first": "...", "last": "...", "prev": null, "next": "..." },
+  "meta": { "current_page": 1, "last_page": 3, "per_page": 15, "total": 41 },
+  "server_time": "2026-12-10T09:30:00.000000Z"
+}
+```
+
+### `server_time`
+Every response about listings or claims includes a top-level `server_time`. Countdowns (priority window, hold expiry, pickup end) are calculated from `server_time`, not from the phone's clock. Polling with `useLive.jsx` sends `?updated_since=<last server_time>`, and the response carries only rows changed since then (B12).
+
+### Polling intervals currently in the frontend (`useLive(load, seconds)`)
+| Page | Interval |
+|---|---|
+| Listing detail | 5 s |
+| Available Now, My Claims, Surplus Request | 10 s |
+| App layout, Saved, vendor dashboard, listings, claim history | 15 s |
+| Partners, vendor partners | 30 s |
+| Profile, vendor profile | 60 s |
+
+Keep these endpoints cheap: use indexed queries, return no unused relations, and use small payloads.
+
+---
+
+## 2. Decisions recorded (the open questions from the backlog)
+
+1. **The vendor approves claims.** A claim starts as `pending`. The vendor accepts or declines it. The claimer can enter the pickup code only after the claim is accepted (`frontend/src/api/vendor.jsx` `acceptClaim`, `listings.jsx` `submitPickupCode`).
+2. **The server generates the pickup code.** When a claim is made, the server creates a random 4-digit code. Only the vendor's endpoints return it; the claimer's endpoints never do. The claimer gets the code from the vendor at pickup and submits it.
+
+---
+
+## 3. Enums
+
+| Field | Values |
+|---|---|
+| `role_name` | `admin`, `vendor`, `charity`, `recipient` |
+| `verification_status` | `pending`, `verified`, `rejected` |
+| `listing_status` | `priority`, `public`, `claimed`, `picked_up`, `expired`, `cancelled` |
+| `claim.status` | `pending`, `accepted`, `picked_up`, `cancelled`, `declined`, `expired`, `no_show` |
+| `link.status` | `pending`, `approved`, `declined` |
+| `pick_up_mode` | `manual`, `standing` |
+
+How the listing stage tracker (B3) maps to statuses:
+
+| Stage | Status |
+|---|---|
+| Partners only | `priority` |
+| Anyone can claim | `public` |
+| Someone claims it | `claimed` |
+| Picked up | `picked_up` |
+| Nobody came (failure state) | `expired` |
+
+The vendor screens' `status` field (`active`, `for_pickup`, `claimed`, `expired`, `cancelled`) is derived in the vendor resource:
+
+| Vendor `status` | Listing status |
+|---|---|
+| `active` | `priority` or `public` |
+| `for_pickup` | `claimed` |
+| `claimed` | `picked_up` |
+| `expired` | `expired` |
+| `cancelled` | `cancelled` |
+
+---
+
+## 4. Shared response shapes
+
+### User (`UserResource`, already built)
+```json
+{
+  "id": 4, "user_id": 4, "full_name": "Lauryan Amigo", "email": "charity@pegay.test",
+  "phone_number": "+63 917 482 1356", "avatar": null,
+  "role": "charity", "role_name": "charity",
+  "verification_status": "verified", "is_verified": true, "is_active": true,
+  "no_show_count": 0, "restricted_until": null, "created_at": "...",
+  "vendor": null,
+  "charity": { "charity_id": 1, "charity_name": "Bayanihan Care Network", "contact_role": "Operations Lead", "is_verified": true }
+}
+```
+`vendor` and `charity` are included only when the profile relation is loaded. Still to add: `restriction` (B11), the object built by `rules.jsx` `restrictionFor`: `{ reason, until, strikes, max_strikes, claim: { vendor_name, phone, food_name, claimed_at } }` or `null`.
+
+### Listing, from the claimer's view (`rules.jsx` `toListing`)
+```json
+{
+  "listing_id": 4, "vendor_id": 1, "food_name": "Pandesal and Ensaymada",
+  "food_description": "...", "notes": "Bring a bag.", "quantity": 40,
+  "listing_photo_url": null, "pickup_start": "...", "pickup_end": "...",
+  "priority_ends_at": "...", "listing_status": "priority", "created_at": "...",
+  "distance_km": 0.4, "is_expiring_soon": false,
+  "is_locked": false, "is_partner": true, "is_followed": false,
+  "vendor": { "vendor_id": 1, "vendor_name": "Green Leaf Bakery", "phone": "+63 917 555 1001", "address": "...", "description": "...", "lat": 14.6104, "lng": 120.9921 },
+  "claim": { "claim_id": 9, "user_id": 4, "full_name": "Karl Atienza", "claimed_at": "...", "picked_up_at": null, "accepted": false, "is_mine": true }
+}
+```
+**Locked listings:** a listing in its partners-only window, seen by someone who isn't a partner, returns only `listing_id`, `food_name`, `quantity`, `pickup_end`, `created_at`, `priority_ends_at` and `is_locked: true`. The `vendor` and `claim` fields are `null`. **`pickup_code` is never in this shape.**
+
+### Claim, from the vendor's view (`vendor.jsx` `toClaim`)
+```json
+{
+  "claim_id": 6, "user_id": 5, "listing_id": 12, "food_name": "Monay and Putok", "quantity": 8,
+  "pickup_end": "...", "claimer": "Helping Hands Philippines", "full_name": "Helping Hands Philippines",
+  "area": "Sampaloc, Manila", "is_verified": true, "picked_up_at": null, "phone_number": "...",
+  "role": "charity", "priority": "med", "state": "waiting", "accepted": false,
+  "pickup_code": "6148", "claimed_at": "..."
+}
+```
+- **`priority`:** `high` for a linked charity, `med` for any other charity, `low` for a recipient.
+- **`state`:** `waiting`, `picked_up`, `no_show` or `cancelled`.
+
+---
+
+## 5. Endpoints
+
+### Dev A: auth (`routes/api/auth.php`), already built
+| Method | Path | Body | Response |
+|---|---|---|---|
+| POST | `/auth/register` | multipart: `role` (vendor\|charity\|recipient), `full_name`, `email`, `phone_number?`, `password`, `password_confirmation`, `picture_with_id` (jpg/png/pdf ≤5 MB), `vendor_name`\* `address?` `description?` (vendor), `charity_name`\* (charity), `permit`\* (vendor, charity) | `201 { message, user }`. The account starts `pending` |
+| POST | `/auth/login` | `{ email, password }` | `200 { message, otp_required: true, email, resend_in: 60 }`. No token yet. Wrong email or wrong password returns the same `422` |
+| POST | `/auth/otp/verify` | `{ email, code }` (6 digits) | `200 { token, user }` |
+| POST | `/auth/otp/resend` | `{ email }` | `200 { message }` or `429 { message, retry_after }` |
+| POST | `/auth/logout` | none | `204`. Revokes the current token |
+
+### Dev A: me (`routes/api/me.php`)
+| Method | Path | Story | Body / Response |
+|---|---|---|---|
+| GET | `/me` | A2 | `{ data: User }` (already built) |
+| PATCH | `/me` | A11 | `{ full_name, email, phone_number, avatar? }` → `{ data: User }` (`profile.jsx` `updateProfile`) |
+| GET | `/me/profile-summary` | A10 | `{ stats: { claims_completed, on_time_rate, meals, no_shows, months_active }, organization: { charity_name, is_verified } \| null, activity: [{ claim_id, title, detail, when }] }` (`profile.jsx`) |
+| GET | `/me/notifications` | A11 | `[{ notification_id, notification_name, is_subscribed }]`, filtered by the user's role |
+| PUT | `/me/notifications` | A11 | `[{ notification_id, is_subscribed }]` → same list |
+| POST | `/me/deactivate` | A12 | `204`. `422` if the user has an open claim. A charity is removed from future priority windows |
+| GET | `/me/charity-settings` | A11/B8 | the `charity.jsx` `getCharitySettings` shape: `{ organization, contact, links, notifications, stats }` |
+| PUT | `/me/charity/organization` | A11 | `{ charity_name, registration_number, organization_type, service_area }` |
+| PUT | `/me/charity/contact` | A11 | `{ full_name, contact_role, email, phone_number }` → `{ data: User }` |
+| GET | `/me/vendor-settings` | A11 | the `vendor.jsx` `getVendorSettings` shape: `{ business, contact, is_verified, partners, notifications, stats }` |
+| PUT | `/me/vendor/business` | A11 | `{ vendor_name, phone, address, description }` |
+| PUT | `/me/vendor/contact` | A11 | `{ full_name, email, phone_number }` → `{ data: User }` |
+
+### Dev A: admin (`routes/api/admin.php`), admin only, `403` for other roles
+| Method | Path | Story | Notes |
+|---|---|---|---|
+| GET | `/admin/users?role=recipient\|vendor\|charity&status=&search=&page=` | A5 | paginated, plus `meta.stats: { total, verified, deactivated, pending }` |
+| POST | `/admin/users/{user}/approve` | A5 | sets `verification_status=verified` |
+| POST | `/admin/users/{user}/reject` | A5 | sets `verification_status=rejected` |
+| GET | `/admin/users/{user}/documents/{id\|permit}` | A5 | streams the file from the private disk. Admin only |
+| POST | `/admin/users/{user}/deactivate` | A6 | `is_active=false`, revokes all tokens |
+| POST | `/admin/users/{user}/activate` | A6 | `is_active=true` |
+| GET | `/admin/dashboard` | A7 | `{ stats: { active_listings, total_redirected, claimed_by_charities, pending_pickups }, listings_over_time: [{ date, count }], outcomes: { picked_up, expired, cancelled }, top_vendors: [{ vendor_id, vendor_name, meals }] }` |
+
+### Dev B: listings (`routes/api/listings.php`)
+| Method | Path | Story | Role | Body / Response |
+|---|---|---|---|---|
+| GET | `/listings?sort=nearest\|closing&search=&lat=&lng=&page=` | B2 | verified charity/recipient | paginated Listing (claimer view), plus `server_time`. Only listings the user can see. `is_expiring_soon` and `distance_km` are included when `lat`/`lng` are sent. `?updated_since=` (B12) |
+| GET | `/listings/{listing}` | B3 | logged in | `{ data: Listing, stages: [{ key, label, reached_at }], server_time }`. `403` while locked for non-partners. `404` once closed for non-claimers |
+| POST | `/vendor/listings` | B1 | verified vendor | multipart `{ food_name, food_description?, notes?, quantity, photo?, pickup_start, pickup_end, priority_ends_at? }`. Rules: `pickup_end` after `pickup_start`, `priority_ends_at` ≤ `pickup_end`. With no approved linked charities the listing starts as `public`. Unverified vendors get `403`. Response: the vendor dashboard payload |
+| POST | `/vendor/listings/cancel` | B1 | vendor | `{ listing_ids: [..] }`. Cancels the vendor's own active/for-pickup listings, and their open claims become `cancelled` |
+| GET | `/vendor/dashboard` | A8/A9 | vendor | the `vendor.jsx` `getVendor` shape: `{ vendor, listings, claims, partners, requests, other_charities, followers, meals: { charity, others }, stats: { active, redirected, by_charity, pending } }`, plus `server_time` |
+
+### Dev B: claims (`routes/api/claims.php`)
+| Method | Path | Story | Role | Body / Response |
+|---|---|---|---|---|
+| POST | `/listings/{listing}/claim` | B4 | verified charity/recipient, not restricted | `{ data: Listing, server_time }`. Errors: `409` already claimed, `403` partners-only window, unverified or restricted, `422` closed, holding limit reached (charity 3, recipient 1) or already claimed once |
+| POST | `/listings/{listing}/cancel` | B6 | the claimer | `{ data: Listing }`. The listing returns to `priority` or `public` according to `priority_ends_at` |
+| POST | `/listings/{listing}/verify-code` | B5 | the claimer | `{ pickup_code: "1234" }` → `{ data: Listing }`. `422` if the claim is not accepted yet or the code is wrong. `429`/`422` after 5 failed attempts |
+| GET | `/my-claims` | B6 | charity/recipient | `{ waiting: [Listing], picked_up: [Listing], server_time }` |
+| POST | `/vendor/claims/{claim}/accept` | B4 | the listing's vendor | → vendor dashboard payload |
+| POST | `/vendor/claims/{claim}/decline` | B4 | the listing's vendor | → vendor dashboard payload. The listing reopens |
+| POST | `/vendor/claims/{claim}/confirm-pickup` | B5 | the listing's vendor | → vendor dashboard payload |
+| POST | `/vendor/claims/{claim}/excuse` | B11 | the listing's vendor | excuses a no-show so it does not count as a strike |
+| GET | `/follows` | (extra) | logged in | `[{ follow_id, vendor, listings: [{ listing_id, food_name, pickup_end }] }]` (`follows.jsx`) |
+| POST | `/vendors/{vendor}/follow` | (extra) | logged in | toggles the follow → `{ vendor_id, is_followed }` |
+
+### Dev B: partners (`routes/api/partners.php`)
+| Method | Path | Story | Role | Body / Response |
+|---|---|---|---|---|
+| GET | `/partners` | B7 | charity | the `charity.jsx` `getPartners` shape: `{ charity_name, organization_type, service_area, is_verified, full_name, links, other_vendors }` |
+| POST | `/partners/{vendor}` | B7 | verified charity | requests a link (`pending`). `422` if a link already exists |
+| DELETE | `/partners/{vendor}` | B7 | charity | unlinks, and the vendor's remaining priorities are renumbered |
+| PUT | `/partners/pickup-settings` | B8 | charity | `[{ vendor_id, pick_up_mode, days, standing_pickup_start, standing_pickup_end }]` → `links` |
+| POST | `/vendor/partners/{charity}` | B7 | vendor | links a verified charity directly (`approved`, priority = last) |
+| POST | `/vendor/partners/{charity}/approve` | B7 | vendor | approves a pending request |
+| POST | `/vendor/partners/{charity}/decline` | B7 | vendor | declines a pending request |
+| DELETE | `/vendor/partners/{charity}` | B7 | vendor | unlinks and renumbers |
+| POST | `/vendor/partners/{charity}/move-up` | B7 | vendor | swaps priority with the charity above |
+
+Each link in `links` is shaped like this:
+`{ vendor_id, vendor_name, address, priority_order, pending, food_ready, pick_up_mode, days, standing_pickup_start, standing_pickup_end }`
+
+---
+
+## 6. Demo accounts (`php artisan migrate:fresh --seed`, password `password`)
+
+| Email | Role | Notes |
+|---|---|---|
+| admin@pegay.test | admin | |
+| recipient@pegay.test | recipient | follows Ilars Tapsilogan, 2 completed pickups |
+| restricted@pegay.test | recipient | 1 no-show, restricted for about a day |
+| charity@pegay.test | charity | Bayanihan Care Network, linked to vendor1–3 |
+| helpinghands@pegay.test | charity | Helping Hands Philippines, pending link to vendor1, 1 pending claim |
+| vendor1@pegay.test … vendor7@pegay.test | vendor | Green Leaf Bakery, Corner Deli Market, Sunrise Grocery, Brats Cafeteria, Ilars Tapsilogan, Enrico's Eatery, Dorm ni Ate Ryujin |
+| pending-vendor@, pending-charity@, pending-recipient@pegay.test | various | waiting in the admin verification queue |

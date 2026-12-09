@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\RoleName;
+use App\Enums\VerificationStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -16,16 +16,18 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['role_id', 'full_name', 'email', 'phone_number', 'password', 'picture_with_id'])]
+/**
+ * `verification_status`, `is_active`, `no_show_count` and `restricted_until` are
+ * deliberately not fillable: only admin and system actions change them.
+ */
+#[Fillable(['role_id', 'full_name', 'email', 'phone_number', 'password', 'picture_with_id', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasApiTokens, SoftDeletes;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
@@ -33,29 +35,80 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'verification_status' => VerificationStatus::class,
+            'no_show_count' => 'integer',
             'restricted_until' => 'datetime',
         ];
     }
 
+    /**
+     * @return BelongsTo<Role, $this>
+     */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
+
+    /**
+     * @return HasMany<Otp, $this>
+     */
     public function otps(): HasMany
     {
         return $this->hasMany(Otp::class);
     }
+
+    /**
+     * @return HasOne<VendorProfile, $this>
+     */
     public function vendorProfile(): HasOne
     {
         return $this->hasOne(VendorProfile::class);
     }
+
+    /**
+     * @return HasOne<CharityProfile, $this>
+     */
     public function charityProfile(): HasOne
     {
         return $this->hasOne(CharityProfile::class);
     }
 
+    /**
+     * @return HasMany<Claim, $this>
+     */
+    public function claims(): HasMany
+    {
+        return $this->hasMany(Claim::class);
+    }
+
+    /**
+     * @return HasMany<Follow, $this>
+     */
+    public function follows(): HasMany
+    {
+        return $this->hasMany(Follow::class);
+    }
+
+    /**
+     * @return HasMany<NotificationPreference, $this>
+     */
+    public function notificationPreferences(): HasMany
+    {
+        return $this->hasMany(NotificationPreference::class);
+    }
+
     public function hasRole(RoleName $role): bool
     {
         return $this->role?->role_name === $role->value;
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->verification_status === VerificationStatus::Verified;
+    }
+
+    public function isRestricted(): bool
+    {
+        return $this->restricted_until !== null && $this->restricted_until->isFuture();
     }
 }

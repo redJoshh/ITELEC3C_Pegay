@@ -4,22 +4,21 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
-use App\Models\User;
 use App\Models\Role;
+use App\Models\User;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function __construct(private OtpService $otps)
-    {
-    }
+    public function __construct(private OtpService $otps) {}
+
     public function register(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -30,20 +29,16 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'picture_with_id' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
 
-
             'vendor_name' => ['required_if:role,vendor', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
 
-
             'charity_name' => ['required_if:role,charity', 'string', 'max:255'],
-
 
             'permit' => ['required_if:role,vendor,charity', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 
         $role = Role::where('role_name', $data['role'])->firstOrFail();
-
 
         $idPath = $request->file('picture_with_id')->store('verifications/ids', 'local');
         $permitPath = $request->hasFile('permit')
@@ -66,8 +61,6 @@ class AuthController extends Controller
                     'address' => $data['address'] ?? null,
                     'description' => $data['description'] ?? null,
                     'permit_path' => $permitPath,
-                    'is_verified' => 'pending',
-                    'is_active' => true,
                 ]);
             }
 
@@ -75,8 +68,6 @@ class AuthController extends Controller
                 $user->charityProfile()->create([
                     'charity_name' => $data['charity_name'],
                     'permit_path' => $permitPath,
-                    'is_verified' => 'pending',
-                    'is_active' => true,
                 ]);
             }
 
@@ -98,14 +89,13 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-
-        if (!$user || !Hash::check($data['password'], $user->password)) {
+        if (! $user || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['These credentials do not match our records.'],
             ]);
         }
 
-        if (!$user->is_active) {
+        if (! $user->is_active) {
             return response()->json(['message' => 'This account has been deactivated.'], 403);
         }
 
@@ -128,7 +118,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-        if (!$user || !$user->is_active || !$this->otps->verify($user, $data['code'])) {
+        if (! $user || ! $user->is_active || ! $this->otps->verify($user, $data['code'])) {
             throw ValidationException::withMessages([
                 'code' => ['The code is invalid or has expired.'],
             ]);
