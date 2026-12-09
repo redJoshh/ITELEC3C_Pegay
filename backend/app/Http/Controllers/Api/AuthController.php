@@ -76,7 +76,7 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Registration submitted. Your account is pending admin verification.',
-            'user' => new UserResource($user->load(['role', 'vendorProfile', 'charityProfile'])),
+            'user' => new UserResource($user->refresh()->load(['role', 'vendorProfile', 'charityProfile'])),
         ], 201);
     }
 

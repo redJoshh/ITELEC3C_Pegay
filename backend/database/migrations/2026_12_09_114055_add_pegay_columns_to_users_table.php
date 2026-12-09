@@ -38,7 +38,6 @@ return new class extends Migration
                 'picture_with_id',
                 'is_verified',
                 'is_active',
-                'restricted_until',
                 'no_show_count',
             ]);
             $table->string('name')->after('id');
