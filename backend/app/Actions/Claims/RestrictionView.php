@@ -42,7 +42,8 @@ final class RestrictionView
             'max_strikes' => (int) config('pegay.claims.max_strikes', 3),
             'claim' => $latest ? [
                 'vendor_name' => $vendor?->vendor_name,
-                'phone' => $vendor?->user?->phone_number,
+                // The business number, as listings show it (ListingResource); the account's phone as a fallback.
+                'phone' => $vendor?->contact_number ?? $vendor?->user?->phone_number,
                 'food_name' => $latest->listing?->food_name,
                 'claimed_at' => $latest->claimed_at,
             ] : null,
