@@ -19,6 +19,13 @@ Route::middleware(['auth:sanctum', 'role:charity,recipient', 'throttle:10,1'])->
     Route::post('listings/{listing}/verify-code', [ClaimController::class, 'verifyCode'])->whereNumber('listing')->name('claims.verify-code');
 });
 
+// B6: cancel a held claim and list My pickups. Like decline and verify-code, this only lets go of
+// or reads what the user already holds, so verification is not rechecked.
+Route::middleware(['auth:sanctum', 'role:charity,recipient'])->group(function () {
+    Route::post('listings/{listing}/cancel', [ClaimController::class, 'cancel'])->whereNumber('listing')->name('claims.cancel');
+    Route::get('my-claims', [ClaimController::class, 'index'])->name('claims.index');
+});
+
 Route::middleware(['auth:sanctum', 'role:vendor'])->prefix('vendor')->name('vendor.')->group(function () {
     Route::post('claims/{claim}/accept', [VendorClaimController::class, 'accept'])
         ->whereNumber('claim')->middleware('verified')->name('claims.accept');

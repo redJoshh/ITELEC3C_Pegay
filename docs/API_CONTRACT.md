@@ -192,9 +192,9 @@ The vendor screens' `status` field (`active`, `for_pickup`, `claimed`, `expired`
 | Method | Path | Story | Role | Body / Response |
 |---|---|---|---|---|
 | POST | `/listings/{listing}/claim` | B4 | verified charity/recipient, not restricted | `{ data: Listing, server_time }`. Errors: `409` already claimed, `403` partners-only window, unverified or restricted, `422` closed, holding limit reached (charity 3, recipient 1) or already claimed once |
-| POST | `/listings/{listing}/cancel` | B6 | the claimer | `{ data: Listing }`. The listing returns to `priority` or `public` according to `priority_ends_at` |
+| POST | `/listings/{listing}/cancel` | B6 | the claimer (charity/recipient; verification not rechecked) | `{ data: Listing, server_time }`. Only a `pending` or `accepted` claim can be cancelled; it becomes `cancelled` and the listing returns to `priority` (window still running) or `public`, so `data.claim` is `null` and a non-partner may get the locked stub. The user cannot claim that listing again. Errors: `404` no open claim, `422` already picked up or pickup window closed |
 | POST | `/listings/{listing}/verify-code` | B5 | the claimer | `{ pickup_code: "1234" }` → `{ data: Listing }`. `422` if the claim is not accepted yet or the code is wrong. `429`/`422` after 5 failed attempts |
-| GET | `/my-claims` | B6 | charity/recipient | `{ waiting: [Listing], picked_up: [Listing], server_time }` |
+| GET | `/my-claims` | B6 | charity/recipient | `{ data: [Listing], waiting: [Listing], picked_up: [Listing], server_time }`. `waiting`: pending/accepted claims whose pickup window is still open, closing soonest first. `picked_up`: finished pickups, newest first. `data` is both lists together (waiting first) for the frontend's `http()` helper. Each Listing carries `claim` (`is_mine: true`), never the code. Cancelled, declined, expired and no-show claims are left out |
 | POST | `/vendor/claims/{claim}/accept` | B4 | the listing's vendor | → vendor dashboard payload |
 | POST | `/vendor/claims/{claim}/decline` | B4 | the listing's vendor | → vendor dashboard payload. The listing reopens |
 | POST | `/vendor/claims/{claim}/confirm-pickup` | B5 | the listing's vendor | → vendor dashboard payload |
