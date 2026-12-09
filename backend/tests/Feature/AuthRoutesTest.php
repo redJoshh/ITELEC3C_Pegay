@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Otp;
+use App\Mail\OtpCodeMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -42,9 +42,15 @@ class AuthRoutesTest extends TestCase
     {
         $user = User::factory()->charity()->create();
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password'])->assertOk();
-        $code = Otp::where('user_id', $user->id)->value('code');
 
-        $token = $this->postJson('/api/auth/otp/verify', ['email' => $user->email, 'code' => (string) $code])
+        $code = null;
+        Mail::assertSent(OtpCodeMail::class, function (OtpCodeMail $mail) use (&$code): bool {
+            $code = $mail->code;
+
+            return true;
+        });
+
+        $token = $this->postJson('/api/auth/otp/verify', ['email' => $user->email, 'code' => $code])
             ->assertOk()
             ->assertJsonPath('user.role', 'charity')
             ->assertJsonPath('user.verification_status', 'verified')

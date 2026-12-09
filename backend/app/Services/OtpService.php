@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Mail\OtpCodeMail;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 
 class OtpService
@@ -23,21 +25,18 @@ class OtpService
 
     public function issue(User $user): void
     {
-        $code = random_int(100000, 999999);
+        $code = (string) random_int(100000, 999999);
         $minutes = (int) config('pegay.otp.ttl_minutes', 5);
 
         DB::transaction(function () use ($user, $code, $minutes) {
             $user->otps()->delete();            // only one valid code at a time
             $user->otps()->create([
-                'code' => $code,
+                'code' => Hash::make($code),
                 'expires_at' => now()->addMinutes($minutes),
             ]);
         });
 
-        Mail::raw(
-            "Your login code is {$code}. It expires in {$minutes} minutes.",
-            fn ($message) => $message->to($user->email)->subject('Your Pegay login code')
-        );
+        Mail::to($user->email)->send(new OtpCodeMail($code, $minutes));
     }
 
     public function verify(User $user, string|int $code): bool
@@ -51,7 +50,7 @@ class OtpService
 
         $otp->increment('attempts');
 
-        if ((int) $otp->code !== (int) $code) {
+        if (! Hash::check((string) $code, $otp->code)) {
             return false;
         }
 
