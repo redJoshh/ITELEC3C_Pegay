@@ -6,14 +6,15 @@
 
 use App\Http\Controllers\Api\PartnerController;
 use App\Http\Controllers\Api\VendorPartnerController;
+use App\Http\Middleware\EtagForPolling;
 use Illuminate\Support\Facades\Route;
 
 // B7: the charity's side. Asking for a new partner needs a verified account; viewing and
 // unlinking do not (letting go, like cancelling a claim).
 Route::middleware(['auth:sanctum', 'role:charity'])->group(function () {
-    Route::get('partners', [PartnerController::class, 'index'])->name('partners.index');
+    Route::get('partners', [PartnerController::class, 'index'])->middleware(EtagForPolling::class)->name('partners.index');
     // B8: standing or manual pickup per linked vendor (the Charity Settings linked-vendors tab).
-    Route::get('partners/pickup-settings', [PartnerController::class, 'pickupSettings'])->name('partners.pickup-settings');
+    Route::get('partners/pickup-settings', [PartnerController::class, 'pickupSettings'])->middleware(EtagForPolling::class)->name('partners.pickup-settings');
     Route::put('partners/pickup-settings', [PartnerController::class, 'updatePickupSettings'])->name('partners.pickup-settings.update');
     Route::post('partners/{vendor}', [PartnerController::class, 'store'])
         ->whereNumber('vendor')->middleware('verified')->name('partners.store');
@@ -24,7 +25,7 @@ Route::middleware(['auth:sanctum', 'role:charity'])->group(function () {
 // B7: the vendor's side. Adding partners needs a verified vendor; declining, unlinking and
 // reordering do not.
 Route::middleware(['auth:sanctum', 'role:vendor'])->prefix('vendor')->name('vendor.')->group(function () {
-    Route::get('partners', [VendorPartnerController::class, 'index'])->name('partners.index');
+    Route::get('partners', [VendorPartnerController::class, 'index'])->middleware(EtagForPolling::class)->name('partners.index');
     Route::post('partners/{charity}', [VendorPartnerController::class, 'store'])
         ->whereNumber('charity')->middleware('verified')->name('partners.store');
     Route::post('partners/{charity}/approve', [VendorPartnerController::class, 'approve'])
