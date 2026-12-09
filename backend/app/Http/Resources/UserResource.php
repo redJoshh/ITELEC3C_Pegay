@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Accounts\UpdateAvatar;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -24,7 +25,7 @@ class UserResource extends JsonResource
             'full_name' => $this->full_name,
             'email' => $this->email,
             'phone_number' => $this->phone_number,
-            'avatar' => $this->avatar,
+            'avatar' => UpdateAvatar::urlFor($this->resource),
             'role' => $this->role?->role_name,
             'role_name' => $this->role?->role_name,
             'verification_status' => $this->verification_status?->value,
