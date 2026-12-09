@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ClaimController;
 use App\Http\Controllers\Api\VendorClaimController;
+use App\Http\Middleware\EtagForPolling;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,7 +24,7 @@ Route::middleware(['auth:sanctum', 'role:charity,recipient', 'throttle:10,1'])->
 // or reads what the user already holds, so verification is not rechecked.
 Route::middleware(['auth:sanctum', 'role:charity,recipient'])->group(function () {
     Route::post('listings/{listing}/cancel', [ClaimController::class, 'cancel'])->whereNumber('listing')->name('claims.cancel');
-    Route::get('my-claims', [ClaimController::class, 'index'])->name('claims.index');
+    Route::get('my-claims', [ClaimController::class, 'index'])->middleware(EtagForPolling::class)->name('claims.index');
 });
 
 Route::middleware(['auth:sanctum', 'role:vendor'])->prefix('vendor')->name('vendor.')->group(function () {
