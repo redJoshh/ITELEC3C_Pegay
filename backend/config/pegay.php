@@ -37,6 +37,9 @@ return [
     | (matches MAX_HOLDING in frontend/src/api/listings.jsx).
     | code_max_attempts: wrong pickup codes a claimer may enter before they
     | are blocked and the vendor has to confirm the pickup instead (B5).
+    | no_show_grace_minutes: how long after its hold ends an accepted claim
+    | waits before the scheduler marks it no_show, so the vendor can still
+    | confirm a late handover (B10).
     */
 
     'claims' => [
@@ -45,6 +48,7 @@ return [
             'recipient' => 1,
         ],
         'code_max_attempts' => 5,
+        'no_show_grace_minutes' => 30,
     ],
 
     /*
