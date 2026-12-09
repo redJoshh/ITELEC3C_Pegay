@@ -37,4 +37,8 @@ Route::middleware(['auth:sanctum', 'role:vendor'])->prefix('vendor')->name('vend
     // B5: the vendor confirms the handover in person; no code needed.
     Route::post('claims/{claim}/confirm-pickup', [VendorClaimController::class, 'confirmPickup'])
         ->whereNumber('claim')->name('claims.confirm-pickup');
+
+    // B11: excuse a missed pickup so it is not a strike. Like decline, verification is not rechecked.
+    Route::post('claims/{claim}/excuse', [VendorClaimController::class, 'excuse'])
+        ->whereNumber('claim')->name('claims.excuse');
 });

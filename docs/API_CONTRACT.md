@@ -111,7 +111,7 @@ The vendor screens' `status` field (`active`, `for_pickup`, `claimed`, `expired`
   "charity": { "charity_id": 1, "charity_name": "Bayanihan Care Network", "contact_role": "Operations Lead", "is_verified": true }
 }
 ```
-`vendor` and `charity` are included only when the profile relation is loaded. Still to add: `restriction` (B11), the object built by `rules.jsx` `restrictionFor`: `{ reason, until, strikes, max_strikes, claim: { vendor_name, phone, food_name, claimed_at } }` or `null`.
+`vendor` and `charity` are included only when the profile relation is loaded. `restriction` (B11) is `null` when the user may claim, otherwise `{ reason: "no_code", until, strikes, max_strikes, claim: { vendor_name, phone, food_name, claimed_at } | null }` (the `rules.jsx` `restrictionFor` shape). Each `no_show` is a strike: 1st → restricted until that listing's `pickup_end` + 24h, 2nd → + 48h, 3rd (`pegay.claims.max_strikes`) → permanent, with `until: null`. Strikes don't wear off; a vendor's excuse removes one. `claim` is the latest missed pickup. A restricted user gets `403` on claim.
 
 ### Listing, from the claimer's view (`rules.jsx` `toListing`)
 ```json
@@ -201,7 +201,7 @@ The vendor screens' `status` field (`active`, `for_pickup`, `claimed`, `expired`
 | POST | `/vendor/claims/{claim}/accept` | B4 | the listing's vendor | → vendor dashboard payload |
 | POST | `/vendor/claims/{claim}/decline` | B4 | the listing's vendor | → vendor dashboard payload. The listing reopens |
 | POST | `/vendor/claims/{claim}/confirm-pickup` | B5 | the listing's vendor | → vendor dashboard payload |
-| POST | `/vendor/claims/{claim}/excuse` | B11 | the listing's vendor | excuses a no-show so it does not count as a strike |
+| POST | `/vendor/claims/{claim}/excuse` | B11 | the listing's vendor | → `{ data: VendorClaim, server_time }`. Excuses a missed pickup: a `no_show` claim, or a `pending`/`accepted` one past `pickup_end` the scheduler hasn't swept yet. The claim becomes `expired` (`state: "cancelled"`). If it was a `no_show`, the strike is removed (`no_show_count - 1`) and the restriction is rebuilt from the strikes left. `404 "This is not a missed pickup."` otherwise. No `verified` middleware |
 | GET | `/follows` | (extra) | logged in | `[{ follow_id, vendor, listings: [{ listing_id, food_name, pickup_end }] }]` (`follows.jsx`) |
 | POST | `/vendors/{vendor}/follow` | (extra) | logged in | toggles the follow → `{ vendor_id, is_followed }` |
 

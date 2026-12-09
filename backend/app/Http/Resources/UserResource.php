@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Actions\Accounts\UpdateAvatar;
+use App\Actions\Claims\RestrictionView;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -33,6 +34,7 @@ class UserResource extends JsonResource
             'is_active' => $this->is_active,
             'no_show_count' => $this->no_show_count,
             'restricted_until' => $this->restricted_until,
+            'restriction' => RestrictionView::for($this->resource),
             'created_at' => $this->created_at,
             'vendor' => $this->whenLoaded('vendorProfile', fn (): ?array => $this->vendorProfile ? [
                 'vendor_id' => $this->vendorProfile->id,
