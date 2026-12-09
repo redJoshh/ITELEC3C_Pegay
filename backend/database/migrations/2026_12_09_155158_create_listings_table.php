@@ -21,8 +21,8 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->unsignedInteger('quantity');
             $table->string('photo_path')->nullable();
-            $table->timestamp('pickup_start');
-            $table->timestamp('pickup_end');
+            $table->dateTime('pickup_start');
+            $table->dateTime('pickup_end');
             $table->timestamp('priority_ends_at')->nullable();
             $table->timestamp('opened_to_public_at')->nullable();
             $table->enum('listing_status', ['priority', 'public', 'claimed', 'picked_up', 'expired', 'cancelled'])

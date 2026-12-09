@@ -21,7 +21,7 @@ return new class extends Migration
             $table->char('pickup_code', 4);
             $table->unsignedTinyInteger('code_attempts')->default(0);
             $table->boolean('is_auto')->default(false);
-            $table->timestamp('claimed_at');
+            $table->dateTime('claimed_at');
             $table->timestamp('hold_expires_at')->nullable();
             $table->timestamp('accepted_at')->nullable();
             $table->timestamp('picked_up_at')->nullable();
