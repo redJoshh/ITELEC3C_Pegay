@@ -29,4 +29,19 @@ return [
         'expiring_soon_minutes' => 20,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Claims (Dev B)
+    |--------------------------------------------------------------------------
+    | max_holding: how many listings a user may hold at once, by role
+    | (matches MAX_HOLDING in frontend/src/api/listings.jsx).
+    */
+
+    'claims' => [
+        'max_holding' => [
+            'charity' => 3,
+            'recipient' => 1,
+        ],
+    ],
+
 ];
