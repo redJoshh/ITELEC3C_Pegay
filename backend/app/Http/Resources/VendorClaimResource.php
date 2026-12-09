@@ -58,6 +58,7 @@ class VendorClaimResource extends JsonResource
             'pickup_code' => $this->pickup_code,
             'hold_expires_at' => $this->hold_expires_at,
             'claimed_at' => $this->claimed_at,
+            'is_auto' => (bool) $this->is_auto,
         ];
     }
 

@@ -47,4 +47,16 @@ return [
         'code_max_attempts' => 5,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Standing pickups (Dev B, B9)
+    |--------------------------------------------------------------------------
+    | timezone: the charity's standing pickup times ("19:00") are clock times
+    | in this timezone. Listing times are stored in UTC.
+    */
+
+    'standing_pickups' => [
+        'timezone' => env('PEGAY_STANDING_TZ', 'Asia/Manila'),
+    ],
+
 ];
