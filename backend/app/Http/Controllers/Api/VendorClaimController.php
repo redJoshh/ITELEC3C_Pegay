@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Claims\AcceptClaim;
+use App\Actions\Claims\ConfirmPickup;
 use App\Actions\Claims\DeclineClaim;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\VendorClaimResource;
@@ -42,6 +43,20 @@ class VendorClaimController extends Controller
         }
 
         return $this->respond($declineClaim->handle($vendor, $claim));
+    }
+
+    /**
+     * B5: the vendor confirms that the claimer collected the food (no code needed).
+     */
+    public function confirmPickup(Request $request, Claim $claim, ConfirmPickup $confirmPickup): JsonResponse
+    {
+        $vendor = $request->user()->vendorProfile;
+
+        if (! $vendor) {
+            return response()->json(['message' => 'Only vendors can confirm pickups.'], 403);
+        }
+
+        return $this->respond($confirmPickup->handle($vendor, $claim));
     }
 
     private function respond(Claim $claim): JsonResponse

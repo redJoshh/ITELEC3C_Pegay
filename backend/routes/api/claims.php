@@ -13,6 +13,12 @@ Route::middleware(['auth:sanctum', 'role:charity,recipient', 'verified'])->group
     Route::post('listings/{listing}/claim', [ClaimController::class, 'store'])->whereNumber('listing')->name('claims.store');
 });
 
+// B5: the claimer finishes a pickup they already hold, so verification is not rechecked
+// (like decline). The action itself blocks after 5 wrong codes; the throttle slows guessing across listings.
+Route::middleware(['auth:sanctum', 'role:charity,recipient', 'throttle:10,1'])->group(function () {
+    Route::post('listings/{listing}/verify-code', [ClaimController::class, 'verifyCode'])->whereNumber('listing')->name('claims.verify-code');
+});
+
 Route::middleware(['auth:sanctum', 'role:vendor'])->prefix('vendor')->name('vendor.')->group(function () {
     Route::post('claims/{claim}/accept', [VendorClaimController::class, 'accept'])
         ->whereNumber('claim')->middleware('verified')->name('claims.accept');
@@ -20,4 +26,8 @@ Route::middleware(['auth:sanctum', 'role:vendor'])->prefix('vendor')->name('vend
     // Like cancelling a listing, any vendor may turn a claim away, even one whose verification was revoked.
     Route::post('claims/{claim}/decline', [VendorClaimController::class, 'decline'])
         ->whereNumber('claim')->name('claims.decline');
+
+    // B5: the vendor confirms the handover in person; no code needed.
+    Route::post('claims/{claim}/confirm-pickup', [VendorClaimController::class, 'confirmPickup'])
+        ->whereNumber('claim')->name('claims.confirm-pickup');
 });

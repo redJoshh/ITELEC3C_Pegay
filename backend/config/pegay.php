@@ -35,6 +35,8 @@ return [
     |--------------------------------------------------------------------------
     | max_holding: how many listings a user may hold at once, by role
     | (matches MAX_HOLDING in frontend/src/api/listings.jsx).
+    | code_max_attempts: wrong pickup codes a claimer may enter before they
+    | are blocked and the vendor has to confirm the pickup instead (B5).
     */
 
     'claims' => [
@@ -42,6 +44,7 @@ return [
             'charity' => 3,
             'recipient' => 1,
         ],
+        'code_max_attempts' => 5,
     ],
 
 ];
