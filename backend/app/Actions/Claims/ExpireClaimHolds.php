@@ -30,7 +30,10 @@ use Illuminate\Support\Facades\DB;
  */
 class ExpireClaimHolds
 {
-    public function __construct(private readonly ReopenListing $reopenListing) {}
+    public function __construct(
+        private readonly ReopenListing $reopenListing,
+        private readonly ApplyNoShowStrike $applyNoShowStrike,
+    ) {}
 
     /**
      * @return array{expired: int, no_show: int}
@@ -69,6 +72,10 @@ class ExpireClaimHolds
                     $isNoShow = $claim->status === ClaimStatus::Accepted;
 
                     $claim->forceFill(['status' => $isNoShow ? ClaimStatus::NoShow : ClaimStatus::Expired])->save();
+
+                    if ($isNoShow) {
+                        $this->applyNoShowStrike->handle($claim, $listing);
+                    }
 
                     $counts[$isNoShow ? 'no_show' : 'expired']++;
                 }

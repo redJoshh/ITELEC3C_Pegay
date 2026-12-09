@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Actions\Claims\AcceptClaim;
 use App\Actions\Claims\ConfirmPickup;
 use App\Actions\Claims\DeclineClaim;
+use App\Actions\Claims\ExcuseNoShow;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\VendorClaimResource;
 use App\Models\Claim;
@@ -57,6 +58,20 @@ class VendorClaimController extends Controller
         }
 
         return $this->respond($confirmPickup->handle($vendor, $claim));
+    }
+
+    /**
+     * B11: the vendor excuses a missed pickup, so it is not a strike against the claimer.
+     */
+    public function excuse(Request $request, Claim $claim, ExcuseNoShow $excuseNoShow): JsonResponse
+    {
+        $vendor = $request->user()->vendorProfile;
+
+        if (! $vendor) {
+            return response()->json(['message' => 'Only vendors can excuse missed pickups.'], 403);
+        }
+
+        return $this->respond($excuseNoShow->handle($vendor, $claim));
     }
 
     private function respond(Claim $claim): JsonResponse

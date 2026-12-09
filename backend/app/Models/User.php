@@ -107,8 +107,18 @@ class User extends Authenticatable
         return $this->verification_status === VerificationStatus::Verified;
     }
 
+    /**
+     * B11: restricted from claiming until `restricted_until`, or for good after
+     * `pegay.claims.max_strikes` no-shows.
+     */
     public function isRestricted(): bool
     {
-        return $this->restricted_until !== null && $this->restricted_until->isFuture();
+        return $this->isPermanentlyRestricted()
+            || ($this->restricted_until !== null && $this->restricted_until->isFuture());
+    }
+
+    public function isPermanentlyRestricted(): bool
+    {
+        return $this->no_show_count >= (int) config('pegay.claims.max_strikes', 3);
     }
 }

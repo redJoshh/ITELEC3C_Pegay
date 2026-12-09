@@ -40,6 +40,9 @@ return [
     | no_show_grace_minutes: how long after its hold ends an accepted claim
     | waits before the scheduler marks it no_show, so the vendor can still
     | confirm a late handover (B10).
+    | max_strikes / restriction_hours_per_strike: each no-show restricts the
+    | claimer until pickup_end + strikes x 24h; at max_strikes the restriction
+    | is permanent (B11, matches MAX_STRIKES in frontend/src/api/rules.jsx).
     */
 
     'claims' => [
@@ -49,6 +52,8 @@ return [
         ],
         'code_max_attempts' => 5,
         'no_show_grace_minutes' => 30,
+        'max_strikes' => 3,
+        'restriction_hours_per_strike' => 24,
     ],
 
     /*
