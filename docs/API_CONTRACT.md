@@ -205,15 +205,16 @@ The vendor screens' `status` field (`active`, `for_pickup`, `claimed`, `expired`
 ### Dev B: partners (`routes/api/partners.php`)
 | Method | Path | Story | Role | Body / Response |
 |---|---|---|---|---|
-| GET | `/partners` | B7 | charity | the `charity.jsx` `getPartners` shape: `{ charity_name, organization_type, service_area, is_verified, full_name, links, other_vendors }` |
-| POST | `/partners/{vendor}` | B7 | verified charity | requests a link (`pending`). `422` if a link already exists |
-| DELETE | `/partners/{vendor}` | B7 | charity | unlinks, and the vendor's remaining priorities are renumbered |
+| GET | `/partners` | B7 | charity | the `charity.jsx` `getPartners` shape: `{ charity_name, organization_type, service_area, is_verified, full_name, links, other_vendors, server_time }`. `links` = pending and approved links (declined hidden); `other_vendors` = verified, active vendors with no pending/approved link |
+| POST | `/partners/{vendor}` | B7 | verified charity | requests a link (`pending`) → `201` + the GET payload. A previously **declined** request may be sent again (the same row goes back to `pending`). `422` if a pending/approved link already exists, `404` if the vendor is unverified or deactivated |
+| DELETE | `/partners/{vendor}` | B7 | charity | unlinks (or withdraws a pending request), and the vendor's remaining priorities are renumbered 1..n → the GET payload. `404` if not linked |
 | PUT | `/partners/pickup-settings` | B8 | charity | `[{ vendor_id, pick_up_mode, days, standing_pickup_start, standing_pickup_end }]` → `links` |
-| POST | `/vendor/partners/{charity}` | B7 | vendor | links a verified charity directly (`approved`, priority = last) |
-| POST | `/vendor/partners/{charity}/approve` | B7 | vendor | approves a pending request |
-| POST | `/vendor/partners/{charity}/decline` | B7 | vendor | declines a pending request |
-| DELETE | `/vendor/partners/{charity}` | B7 | vendor | unlinks and renumbers |
-| POST | `/vendor/partners/{charity}/move-up` | B7 | vendor | swaps priority with the charity above |
+| GET | `/vendor/partners` | B7 | vendor | `{ partners, requests, other_charities, server_time }`: the partner slice of `vendor.jsx` `getVendor`. Every `/vendor/partners/...` endpoint below returns this until A9's dashboard exists. `partners` (approved, by `priority_order`): `{ charity_id, charity_name, organization_type, service_area, registration_number, is_verified, contact_name, contact_role, phone_number, priority_order, pick_up_mode, days, standing_pickup_start, standing_pickup_end, donations, servings, last_pickup }`. `requests` (pending): `{ charity_id, charity_name, organization_type, service_area, registration_number }`. `other_charities`: `{ charity_id, charity_name, service_area }` |
+| POST | `/vendor/partners/{charity}` | B7 | verified vendor | links a verified, active charity directly (`approved`, priority = last) → `201`. A pending or declined row for that pair is approved. `422` if already a partner or the charity is unverified |
+| POST | `/vendor/partners/{charity}/approve` | B7 | verified vendor | approves a pending request (priority = last). `404` if not pending |
+| POST | `/vendor/partners/{charity}/decline` | B7 | vendor | declines a pending request (row kept as `declined`; the charity may ask again). `404` if not pending |
+| DELETE | `/vendor/partners/{charity}` | B7 | vendor | unlinks an approved partner and renumbers 1..n. `404` if not a partner |
+| POST | `/vendor/partners/{charity}/move-up` | B7 | vendor | swaps priority with the charity above (no-op if already first). `404` if not a partner |
 
 Each link in `links` is shaped like this:
 `{ vendor_id, vendor_name, address, priority_order, pending, food_ready, pick_up_mode, days, standing_pickup_start, standing_pickup_end }`
