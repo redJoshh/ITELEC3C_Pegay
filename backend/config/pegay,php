@@ -1,0 +1,10 @@
+<?php
+
+return [
+    'otp' => [
+        'ttl_minutes' => 5,
+        'resend_seconds' => 60,
+        'max_attempts' => 5,
+    ],
+];
+?>
