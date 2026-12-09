@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Route;
 // unlinking do not (letting go, like cancelling a claim).
 Route::middleware(['auth:sanctum', 'role:charity'])->group(function () {
     Route::get('partners', [PartnerController::class, 'index'])->name('partners.index');
+    // B8: standing or manual pickup per linked vendor (the Charity Settings linked-vendors tab).
+    Route::get('partners/pickup-settings', [PartnerController::class, 'pickupSettings'])->name('partners.pickup-settings');
+    Route::put('partners/pickup-settings', [PartnerController::class, 'updatePickupSettings'])->name('partners.pickup-settings.update');
     Route::post('partners/{vendor}', [PartnerController::class, 'store'])
         ->whereNumber('vendor')->middleware('verified')->name('partners.store');
     Route::delete('partners/{vendor}', [PartnerController::class, 'destroy'])
