@@ -91,7 +91,7 @@ class ListingResource extends JsonResource
     /**
      * Who holds the listing. Never the pickup code: only the vendor's views show it.
      *
-     * @return array{claim_id: int, user_id: int, full_name: ?string, status: string, claimed_at: mixed, picked_up_at: mixed, accepted: bool, is_mine: bool}|null
+     * @return array{claim_id: int, user_id: int, full_name: ?string, status: string, claimed_at: mixed, picked_up_at: mixed, accepted: bool, is_mine: bool, is_auto: bool}|null
      */
     private function claimShape(): ?array
     {
@@ -109,6 +109,7 @@ class ListingResource extends JsonResource
             'accepted' => $this->claim->accepted_at !== null
                 || in_array($this->claim->status, [ClaimStatus::Accepted, ClaimStatus::PickedUp], true),
             'is_mine' => (int) $this->claim->user_id === $this->viewer->user->id,
+            'is_auto' => (bool) $this->claim->is_auto,
         ];
     }
 

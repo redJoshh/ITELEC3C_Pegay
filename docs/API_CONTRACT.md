@@ -59,6 +59,7 @@ Keep these endpoints cheap: use indexed queries, return no unused relations, and
 
 1. **The vendor approves claims.** A claim starts as `pending`. The vendor accepts or declines it. The claimer can enter the pickup code only after the claim is accepted (`frontend/src/api/vendor.jsx` `acceptClaim`, `listings.jsx` `submitPickupCode`).
 2. **The server generates the pickup code.** When a claim is made, the server creates a random 4-digit code. Only the vendor's endpoints return it; the claimer's endpoints never do. The claimer gets the code from the vendor at pickup and submits it.
+3. **Standing pickups claim automatically (B9).** When a listing matches an approved partner's standing pickup (a ticked day whose time window, read in `pegay.standing_pickups.timezone` = Asia/Manila, overlaps the pickup window and has not ended), the server claims it for the highest-priority matching partner through the same B4 action, with `is_auto: true`. It tries right after `POST /vendor/listings` (so that 201 may already say `listing_status: "claimed"`) and again every minute (`php artisan pegay:auto-claim-standing`, scheduled in `routes/console.php`).
 
 ---
 
@@ -121,7 +122,7 @@ The vendor screens' `status` field (`active`, `for_pickup`, `claimed`, `expired`
   "distance_km": 0.4, "is_expiring_soon": false,
   "is_locked": false, "is_partner": true, "is_followed": false,
   "vendor": { "vendor_id": 1, "vendor_name": "Green Leaf Bakery", "phone": "+63 917 555 1001", "address": "...", "description": "...", "lat": 14.6104, "lng": 120.9921 },
-  "claim": { "claim_id": 9, "user_id": 4, "full_name": "Karl Atienza", "claimed_at": "...", "picked_up_at": null, "accepted": false, "is_mine": true }
+  "claim": { "claim_id": 9, "user_id": 4, "full_name": "Karl Atienza", "claimed_at": "...", "picked_up_at": null, "accepted": false, "is_mine": true, "is_auto": false }
 }
 ```
 **Locked listings:** a listing in its partners-only window, seen by someone who isn't a partner, returns only `listing_id`, `food_name`, `quantity`, `pickup_end`, `created_at`, `priority_ends_at` and `is_locked: true`. The `vendor` and `claim` fields are `null`. **`pickup_code` is never in this shape.**
@@ -133,11 +134,12 @@ The vendor screens' `status` field (`active`, `for_pickup`, `claimed`, `expired`
   "pickup_end": "...", "claimer": "Helping Hands Philippines", "full_name": "Helping Hands Philippines",
   "area": "Sampaloc, Manila", "is_verified": true, "picked_up_at": null, "phone_number": "...",
   "role": "charity", "priority": "med", "state": "waiting", "accepted": false,
-  "pickup_code": "6148", "claimed_at": "..."
+  "pickup_code": "6148", "claimed_at": "...", "is_auto": false
 }
 ```
 - **`priority`:** `high` for a linked charity, `med` for any other charity, `low` for a recipient.
 - **`state`:** `waiting`, `picked_up`, `no_show` or `cancelled`.
+- **`is_auto`:** `true` when B9 claimed it for a partner charity's standing pickup (no tap). It is still `pending` until the vendor accepts.
 
 ---
 
