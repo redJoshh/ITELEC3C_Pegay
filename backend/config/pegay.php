@@ -20,10 +20,13 @@ return [
     |--------------------------------------------------------------------------
     | default_priority_minutes: length of the partners-only window when the
     | vendor does not choose one, capped at pickup_end.
+    | expiring_soon_minutes: Available Now flags listings whose pickup ends
+    | within this many minutes (matches AvailableNow.jsx).
     */
 
     'listings' => [
         'default_priority_minutes' => 30,
+        'expiring_soon_minutes' => 20,
     ],
 
 ];
