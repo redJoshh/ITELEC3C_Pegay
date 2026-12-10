@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { approveCharity, getVendor, linkCharity, moveCharityUp, unlinkCharity } from '../../api/vendor'
+import { approveCharity, declineCharity, getVendor, linkCharity, moveCharityUp, unlinkCharity } from '../../api/vendor'
 import ConfirmModal from '../../components/ui/ConfirmModal'
 import LoadingState from '../../components/ui/LoadingState'
 import { useToast } from '../../components/ui/toast-context'
@@ -74,7 +74,7 @@ export default function VendorPartners() {
                     {request.organization_type} · {request.service_area} · {request.registration_number}
                   </div>
                 </div>
-                <button className="btn btn-outline-danger rounded-pill px-3" onClick={() => run(unlinkCharity, request.charity_id, 'Request declined', `${request.charity_name} was not added.`)}>
+                <button className="btn btn-outline-danger rounded-pill px-3" onClick={() => run(declineCharity, request.charity_id, 'Request declined', `${request.charity_name} was not added.`)}>
                   Decline
                 </button>
                 <button className="btn btn-success rounded-pill px-4" onClick={() => run(approveCharity, request.charity_id, 'Partner approved', `${request.charity_name} now sees your food first.`)}>

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { resetDb } from '../../api/fakeDb'
 import { getVendor } from '../../api/vendor'
 import logo from '../../assets/pegay-logo.png'
 import { useAuth } from '../../auth/auth-context'
@@ -38,11 +37,6 @@ export default function VendorLayout() {
       navigate('/')
       toast.success('Logged out', 'See you next time!')
     })
-  }
-
-  function resetDemo() {
-    resetDb()
-    window.location.href = '/vendor'
   }
 
   return (
@@ -100,10 +94,7 @@ export default function VendorLayout() {
           <Outlet />
         </main>
         <footer className="text-center small text-secondary pb-3">
-          Pegay is running on a fake database in your browser.{' '}
-          <button className="btn btn-link btn-sm p-0 align-baseline" onClick={resetDemo}>
-            Reset demo data
-          </button>
+          Pegay · Surplus food, shared before it goes to waste.
         </footer>
       </div>
 

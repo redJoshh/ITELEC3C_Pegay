@@ -24,7 +24,7 @@ export default function AvailableNow() {
   const [sort, setSort] = useState('Nearest')
 
   if (loading) return <LoadingState />
-  if (error) return <Empty text="Couldn't load listings. Check your connection and try again." />
+  if (error) return <Empty text={error.status === 403 ? error.message : "Couldn't load listings. Check your connection and try again."} />
 
 
   let items = data.map((l) => ({ ...l, ph: phase(l, now), distance: l.vendor ? haversine(location, l.vendor) : Infinity }))

@@ -69,16 +69,16 @@ class PostListingTest extends TestCase
 
         $response = $this->postJson(self::URL, $this->payload())
             ->assertCreated()
-            ->assertJsonPath('data.food_name', 'Pandesal and Ensaymada')
-            ->assertJsonPath('data.quantity', 40)
-            ->assertJsonPath('data.listing_status', 'public')
-            ->assertJsonPath('data.status', 'active')
-            ->assertJsonPath('data.priority_ends_at', null)
-            ->assertJsonPath('data.vendor_id', $vendor->vendorProfile->id)
-            ->assertJsonStructure(['data' => ['listing_id', 'pickup_start', 'pickup_end', 'created_at'], 'server_time'])
-            ->assertJsonMissingPath('data.pickup_code');
+            ->assertJsonPath('listings.0.food_name', 'Pandesal and Ensaymada')
+            ->assertJsonPath('listings.0.quantity', 40)
+            ->assertJsonPath('listings.0.listing_status', 'public')
+            ->assertJsonPath('listings.0.status', 'active')
+            ->assertJsonPath('listings.0.priority_ends_at', null)
+            ->assertJsonPath('listings.0.vendor_id', $vendor->vendorProfile->id)
+            ->assertJsonStructure(['vendor', 'listings' => [['listing_id', 'pickup_start', 'pickup_end', 'created_at']], 'stats', 'server_time'])
+            ->assertJsonMissingPath('listings.0.pickup_code');
 
-        $listing = Listing::findOrFail($response->json('data.listing_id'));
+        $listing = Listing::findOrFail($response->json('listings.0.listing_id'));
         $this->assertSame(ListingStatus::Public, $listing->listing_status);
         $this->assertNotNull($listing->opened_to_public_at);
         $this->assertNull($listing->priority_ends_at);
@@ -93,10 +93,10 @@ class PostListingTest extends TestCase
 
         $response = $this->postJson(self::URL, $this->payload(['priority_ends_at' => $priorityEndsAt->toIso8601String()]))
             ->assertCreated()
-            ->assertJsonPath('data.listing_status', 'priority')
-            ->assertJsonPath('data.status', 'active');
+            ->assertJsonPath('listings.0.listing_status', 'priority')
+            ->assertJsonPath('listings.0.status', 'active');
 
-        $listing = Listing::findOrFail($response->json('data.listing_id'));
+        $listing = Listing::findOrFail($response->json('listings.0.listing_id'));
         $this->assertSame(ListingStatus::Priority, $listing->listing_status);
         $this->assertTrue($listing->priority_ends_at->equalTo($priorityEndsAt));
         $this->assertNull($listing->opened_to_public_at);
@@ -108,7 +108,7 @@ class PostListingTest extends TestCase
         $this->linkCharity($vendor);
         Sanctum::actingAs($vendor);
 
-        $id = $this->postJson(self::URL, $this->payload())->assertCreated()->json('data.listing_id');
+        $id = $this->postJson(self::URL, $this->payload())->assertCreated()->json('listings.0.listing_id');
 
         $this->assertTrue(Listing::findOrFail($id)->priority_ends_at->equalTo(now()->addMinutes(30)));
     }
@@ -121,7 +121,7 @@ class PostListingTest extends TestCase
 
         $id = $this->postJson(self::URL, $this->payload(['pickup_end' => now()->addMinutes(10)->toIso8601String()]))
             ->assertCreated()
-            ->json('data.listing_id');
+            ->json('listings.0.listing_id');
 
         $this->assertTrue(Listing::findOrFail($id)->priority_ends_at->equalTo(now()->addMinutes(10)));
     }
@@ -133,7 +133,7 @@ class PostListingTest extends TestCase
         $this->linkCharity($vendor, 'declined');
         Sanctum::actingAs($vendor);
 
-        $this->postJson(self::URL, $this->payload())->assertCreated()->assertJsonPath('data.listing_status', 'public');
+        $this->postJson(self::URL, $this->payload())->assertCreated()->assertJsonPath('listings.0.listing_status', 'public');
     }
 
     public function test_an_approved_link_to_a_deactivated_charity_does_not_count(): void
@@ -142,7 +142,7 @@ class PostListingTest extends TestCase
         $this->linkCharity($vendor, 'approved', charityActive: false);
         Sanctum::actingAs($vendor);
 
-        $this->postJson(self::URL, $this->payload())->assertCreated()->assertJsonPath('data.listing_status', 'public');
+        $this->postJson(self::URL, $this->payload())->assertCreated()->assertJsonPath('listings.0.listing_status', 'public');
     }
 
     public function test_a_photo_is_stored_on_the_public_disk(): void
@@ -152,10 +152,10 @@ class PostListingTest extends TestCase
         $response = $this->post(self::URL, $this->payload(['photo' => UploadedFile::fake()->image('bread.jpg')]), ['Accept' => 'application/json'])
             ->assertCreated();
 
-        $listing = Listing::findOrFail($response->json('data.listing_id'));
+        $listing = Listing::findOrFail($response->json('listings.0.listing_id'));
         $this->assertNotNull($listing->photo_path);
         Storage::disk('public')->assertExists($listing->photo_path);
-        $this->assertNotNull($response->json('data.listing_photo_url'));
+        $this->assertNotNull($response->json('listings.0.listing_photo_url'));
     }
 
     public function test_pickup_end_must_be_after_pickup_start(): void

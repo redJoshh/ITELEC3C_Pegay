@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Actions\Claims\AutoClaimListing;
 use App\Actions\Listings\CancelListings;
 use App\Actions\Listings\PostListing;
+use App\Http\Controllers\Api\Concerns\RespondsWithVendorDashboard;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CancelListingsRequest;
 use App\Http\Requests\StoreListingRequest;
-use App\Http\Resources\VendorListingResource;
 use App\Models\Listing;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -16,8 +16,10 @@ use Throwable;
 
 class VendorListingController extends Controller
 {
+    use RespondsWithVendorDashboard;
+
     /**
-     * B1: a verified vendor posts surplus food.
+     * B1: a verified vendor posts surplus food. Answers 201 with the vendor dashboard.
      */
     public function store(StoreListingRequest $request, PostListing $postListing, AutoClaimListing $autoClaimListing): JsonResponse
     {
@@ -31,14 +33,11 @@ class VendorListingController extends Controller
 
         $this->autoClaimForStandingPartner($listing, $autoClaimListing);
 
-        return (new VendorListingResource($listing))
-            ->additional(['server_time' => now()])
-            ->response()
-            ->setStatusCode(201);
+        return $this->vendorDashboard($request, $vendor, 201);
     }
 
     /**
-     * B1: a vendor cancels some of their active or for-pickup listings.
+     * B1: a vendor cancels some of their active or for-pickup listings. Answers with the vendor dashboard.
      */
     public function cancel(CancelListingsRequest $request, CancelListings $cancelListings): JsonResponse
     {
@@ -48,11 +47,9 @@ class VendorListingController extends Controller
             return response()->json(['message' => 'Only vendors can cancel listings.'], 403);
         }
 
-        $cancelled = $cancelListings->handle($vendor, array_map('intval', $request->validated('listing_ids')));
+        $cancelListings->handle($vendor, array_map('intval', $request->validated('listing_ids')));
 
-        return VendorListingResource::collection($cancelled)
-            ->additional(['server_time' => now()])
-            ->response();
+        return $this->vendorDashboard($request, $vendor);
     }
 
     /**

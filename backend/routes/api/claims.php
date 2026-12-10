@@ -1,12 +1,13 @@
 <?php
 
 use App\Http\Controllers\Api\ClaimController;
+use App\Http\Controllers\Api\FollowController;
 use App\Http\Controllers\Api\VendorClaimController;
 use App\Http\Middleware\EtagForPolling;
 use Illuminate\Support\Facades\Route;
 
 /*
-| Owner: Dev B. Claiming, pickup code, cancel and My Claims (B4-B6, B11).
+| Owner: Dev B. Claiming, pickup code, cancel and My Claims (B4-B6, B11), and saved vendors.
 */
 
 // B4: claiming needs a verified, active charity or recipient account.
@@ -25,6 +26,13 @@ Route::middleware(['auth:sanctum', 'role:charity,recipient', 'throttle:10,1'])->
 Route::middleware(['auth:sanctum', 'role:charity,recipient'])->group(function () {
     Route::post('listings/{listing}/cancel', [ClaimController::class, 'cancel'])->whereNumber('listing')->name('claims.cancel');
     Route::get('my-claims', [ClaimController::class, 'index'])->middleware(EtagForPolling::class)->name('claims.index');
+});
+
+// Saved vendors (follows.jsx): the Saved page polls GET /follows every 15 s. Saving a vendor
+// reserves nothing, so verification is not required.
+Route::middleware(['auth:sanctum', 'role:charity,recipient'])->group(function () {
+    Route::get('follows', [FollowController::class, 'index'])->middleware(EtagForPolling::class)->name('follows.index');
+    Route::post('vendors/{vendor}/follow', [FollowController::class, 'toggle'])->whereNumber('vendor')->name('follows.toggle');
 });
 
 Route::middleware(['auth:sanctum', 'role:vendor'])->prefix('vendor')->name('vendor.')->group(function () {

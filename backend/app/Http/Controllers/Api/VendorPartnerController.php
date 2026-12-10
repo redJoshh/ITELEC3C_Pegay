@@ -8,6 +8,7 @@ use App\Actions\Partners\LinkCharity;
 use App\Actions\Partners\MovePartnerUp;
 use App\Actions\Partners\UnlinkPartnership;
 use App\Actions\Partners\VendorPartnersView;
+use App\Http\Controllers\Api\Concerns\RespondsWithVendorDashboard;
 use App\Http\Controllers\Controller;
 use App\Models\CharityProfile;
 use App\Models\VendorProfile;
@@ -16,17 +17,22 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * B7: the vendor's side of partnerships. Every endpoint returns
- * `{ partners, requests, other_charities, server_time }`, the partner slice of the vendor
- * dashboard; once A9's dashboard exists these can return that payload instead.
+ * B7: the vendor's side of partnerships. `GET /vendor/partners` returns only the partner slice
+ * `{ partners, requests, other_charities, server_time }`; every change answers with the whole
+ * vendor dashboard (A8 + A9), which the vendor pages put straight into their state.
  */
 class VendorPartnerController extends Controller
 {
+    use RespondsWithVendorDashboard;
+
     public function __construct(private readonly VendorPartnersView $view) {}
 
     public function index(Request $request): JsonResponse
     {
-        return $this->respond($this->vendor($request));
+        return response()->json([
+            ...$this->view->handle($this->vendor($request)),
+            'server_time' => now(),
+        ]);
     }
 
     /**
@@ -37,7 +43,7 @@ class VendorPartnerController extends Controller
         $vendor = $this->vendor($request);
         $linkCharity->handle($vendor, $charity);
 
-        return $this->respond($vendor, 201);
+        return $this->vendorDashboard($request, $vendor, 201);
     }
 
     public function approve(Request $request, CharityProfile $charity, ApprovePartnership $approvePartnership): JsonResponse
@@ -45,7 +51,7 @@ class VendorPartnerController extends Controller
         $vendor = $this->vendor($request);
         $approvePartnership->handle($vendor, $charity);
 
-        return $this->respond($vendor);
+        return $this->vendorDashboard($request, $vendor);
     }
 
     public function decline(Request $request, CharityProfile $charity, DeclinePartnership $declinePartnership): JsonResponse
@@ -53,7 +59,7 @@ class VendorPartnerController extends Controller
         $vendor = $this->vendor($request);
         $declinePartnership->handle($vendor, $charity);
 
-        return $this->respond($vendor);
+        return $this->vendorDashboard($request, $vendor);
     }
 
     public function destroy(Request $request, CharityProfile $charity, UnlinkPartnership $unlinkPartnership): JsonResponse
@@ -61,7 +67,7 @@ class VendorPartnerController extends Controller
         $vendor = $this->vendor($request);
         $unlinkPartnership->byVendor($vendor, $charity);
 
-        return $this->respond($vendor);
+        return $this->vendorDashboard($request, $vendor);
     }
 
     public function moveUp(Request $request, CharityProfile $charity, MovePartnerUp $movePartnerUp): JsonResponse
@@ -69,20 +75,12 @@ class VendorPartnerController extends Controller
         $vendor = $this->vendor($request);
         $movePartnerUp->handle($vendor, $charity);
 
-        return $this->respond($vendor);
+        return $this->vendorDashboard($request, $vendor);
     }
 
     private function vendor(Request $request): VendorProfile
     {
         return $request->user()->vendorProfile
             ?? throw new HttpResponseException(response()->json(['message' => 'Only vendors can manage partners.'], 403));
-    }
-
-    private function respond(VendorProfile $vendor, int $status = 200): JsonResponse
-    {
-        return response()->json([
-            ...$this->view->handle($vendor),
-            'server_time' => now(),
-        ], $status);
     }
 }
