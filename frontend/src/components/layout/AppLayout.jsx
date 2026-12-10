@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { resetDb } from '../../api/fakeDb'
-import { getListings } from '../../api/listings'
+import { getListings, getMyClaims } from '../../api/listings'
 import { useAuth } from '../../auth/auth-context'
 import useLive from '../../hooks/useLive'
 import useNow from '../../hooks/useNow'
@@ -10,13 +9,22 @@ import ConfirmModal from '../ui/ConfirmModal'
 import { useToast } from '../ui/toast-context'
 import AppNavbar from './AppNavbar'
 
+// Available Now leaves out food the user already claimed, so their own pickups are added back
+// for the "Pick up your food" alert.
+function loadAlertListings() {
+  return Promise.all([getListings(), getMyClaims().catch(() => [])]).then(([open, mine]) => {
+    const ids = new Set(open.map((l) => l.listing_id))
+    return [...open, ...mine.filter((l) => !ids.has(l.listing_id))]
+  })
+}
+
 export default function AppLayout() {
   const { user, logout } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const location = useLocation()
   const now = useNow()
-  const listings = useLive(getListings, 15).data || []
+  const listings = useLive(loadAlertListings, 15).data || []
   const [confirmLogout, setConfirmLogout] = useState(false)
 
   const alerts = []
@@ -39,11 +47,6 @@ export default function AppLayout() {
     })
   }
 
-  function resetDemo() {
-    resetDb()
-    window.location.href = '/available'
-  }
-
   return (
     <div className="min-vh-100 d-flex flex-column">
       <AppNavbar
@@ -58,10 +61,7 @@ export default function AppLayout() {
       </main>
 
       <footer className="text-center small text-secondary py-3">
-        Pegay is running on a fake database in your browser.{' '}
-        <button className="btn btn-link btn-sm p-0 align-baseline" onClick={resetDemo}>
-          Reset demo data
-        </button>
+        Pegay · Surplus food, shared before it goes to waste.
       </footer>
 
       <ConfirmModal

@@ -1,7 +1,6 @@
-import React from 'react'
 import './SidebarPanel.css'
 
-const SidebarPanel = ({ isOpen, onClose, title, children, onSave }) => {
+const SidebarPanel = ({ isOpen, onClose, title, children, onSave, footer }) => {
   if (!isOpen) return null
 
   return (
@@ -21,12 +20,16 @@ const SidebarPanel = ({ isOpen, onClose, title, children, onSave }) => {
           {children}
         </div>
         <div className="sidebar-panel-footer">
-          <button className="btn btn-secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" onClick={onSave}>
-            Save Changes
-          </button>
+          {footer ?? (
+            <>
+              <button className="btn btn-secondary" onClick={onClose}>
+                Cancel
+              </button>
+              <button className="btn btn-primary" onClick={onSave}>
+                Save Changes
+              </button>
+            </>
+          )}
         </div>
       </div>
     </>

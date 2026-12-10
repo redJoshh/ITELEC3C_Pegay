@@ -1,25 +1,36 @@
-import { commit, currentUser, db, fail, respond } from './fakeDb'
-import { toUser } from './rules'
+import { clearToken, getToken, http, setToken } from './http'
 
-export function loginAs(email) {
-  const user = db().users.find((item) => item.email === email)
-  if (!user.is_active) return fail('This account was deactivated.', 403)
-  const token = crypto.randomUUID()
-  db().sessions.push({ token, user_id: user.user_id })
-  localStorage.setItem('pegay-token', token)
-  return respond(toUser(user))
+// Step 1 of login: the backend emails a 6-digit code. Resolves to { message, otp_required, email, resend_in }.
+export function login(email, password) {
+  return http('/auth/login', { method: 'POST', body: { email, password } })
+}
+
+// Step 2: a valid code returns a Sanctum token, kept in localStorage, and the user.
+export async function verifyOtp(email, code) {
+  const { token, user } = await http('/auth/otp/verify', { method: 'POST', body: { email, code } })
+  setToken(token)
+  return user
+}
+
+export function resendOtp(email) {
+  return http('/auth/otp/resend', { method: 'POST', body: { email } })
+}
+
+// Multipart sign-up (ID picture, and a permit for vendors and charities). The account starts pending.
+export function register(form) {
+  return http('/auth/register', { method: 'POST', form })
 }
 
 export function getMe() {
-  const user = currentUser()
-  if (!user || !user.is_active) return fail('Please log in.', 401)
-  return respond(toUser(user))
+  if (!getToken()) return Promise.reject(Object.assign(new Error('Please log in.'), { status: 401 }))
+  return http('/me')
 }
 
-export function logout() {
-  const token = localStorage.getItem('pegay-token')
-  db().sessions = db().sessions.filter((session) => session.token !== token)
-  commit()
-  localStorage.removeItem('pegay-token')
-  return respond(null)
+export async function logout() {
+  try {
+    await http('/auth/logout', { method: 'POST' })
+  } finally {
+    clearToken()
+  }
+  return null
 }

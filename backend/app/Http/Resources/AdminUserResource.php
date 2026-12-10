@@ -22,6 +22,7 @@ class AdminUserResource extends UserResource
 
         return [
             ...parent::toArray($request),
+            'updated_at' => $this->updated_at,
             'documents' => [
                 'id' => $this->picture_with_id
                     ? route('admin.users.documents.show', ['user' => $this->id, 'type' => 'id'])
