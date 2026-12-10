@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { ADMIN_TOKEN, clearToken, getToken, setToken } from './api/http'
 import { useAuth } from './auth/auth-context'
 import AppLayout from './components/layout/AppLayout'
 import LoadingState from './components/ui/LoadingState'
@@ -22,11 +24,25 @@ import Saved from './pages/recipient/Saved'
 import Settings from './pages/recipient/Settings'
 import './pages/recipient/recipient.css'
 
+// This app has no admin pages, and every charity/recipient endpoint answers an admin with 403.
+// Hand the admin's token over to the admin app (admin.html, its own token key) so there is no second login.
+function OpenAdminConsole() {
+  useEffect(() => {
+    const token = getToken()
+    if (token) setToken(token, ADMIN_TOKEN)
+    clearToken()
+    window.location.replace('/admin/dashboard')
+  }, [])
+
+  return <LoadingState label="Opening the admin console..." />
+}
+
 export default function App() {
   const { user, loading } = useAuth()
 
   if (loading) return <LoadingState label="Opening Pegay..." />
   if (!user) return <Start />
+  if (user.role_name === 'admin') return <OpenAdminConsole />
   if (user.restriction) return <RestrictedAccount />
 
   if (user.role_name === 'vendor') {
