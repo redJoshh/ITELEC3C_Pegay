@@ -27,7 +27,7 @@ class VendorClaimController extends Controller
     {
         $vendor = $request->user()->vendorProfile;
 
-        if (! $vendor) {
+        if (!$vendor) {
             return response()->json(['message' => 'Only vendors can accept claims.'], 403);
         }
 
@@ -43,7 +43,7 @@ class VendorClaimController extends Controller
     {
         $vendor = $request->user()->vendorProfile;
 
-        if (! $vendor) {
+        if (!$vendor) {
             return response()->json(['message' => 'Only vendors can decline claims.'], 403);
         }
 
@@ -59,7 +59,7 @@ class VendorClaimController extends Controller
     {
         $vendor = $request->user()->vendorProfile;
 
-        if (! $vendor) {
+        if (!$vendor) {
             return response()->json(['message' => 'Only vendors can confirm pickups.'], 403);
         }
 
@@ -75,7 +75,7 @@ class VendorClaimController extends Controller
     {
         $vendor = $request->user()->vendorProfile;
 
-        if (! $vendor) {
+        if (!$vendor) {
             return response()->json(['message' => 'Only vendors can excuse missed pickups.'], 403);
         }
 

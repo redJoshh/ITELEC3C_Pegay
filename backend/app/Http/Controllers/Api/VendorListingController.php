@@ -25,7 +25,7 @@ class VendorListingController extends Controller
     {
         $vendor = $request->user()->vendorProfile;
 
-        if (! $vendor) {
+        if (!$vendor) {
             return response()->json(['message' => 'Only vendors can post listings.'], 403);
         }
 
@@ -43,7 +43,7 @@ class VendorListingController extends Controller
     {
         $vendor = $request->user()->vendorProfile;
 
-        if (! $vendor) {
+        if (!$vendor) {
             return response()->json(['message' => 'Only vendors can cancel listings.'], 403);
         }
 

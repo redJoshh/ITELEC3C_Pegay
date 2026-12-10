@@ -27,7 +27,7 @@ class CancelListings
         return DB::transaction(function () use ($vendor, $listingIds): Collection {
             $listings = $vendor->listings()
                 ->whereKey($listingIds)
-                ->whereIn('listing_status', [ListingStatus::Priority, ListingStatus::Public, ListingStatus::Claimed])
+                ->whereIn('listing_status', [ListingStatus::Priority, ListingStatus::Public , ListingStatus::Claimed])
                 ->where('pickup_end', '>', now())
                 ->lockForUpdate()
                 ->get();
