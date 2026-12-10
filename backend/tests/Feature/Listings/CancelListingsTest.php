@@ -44,10 +44,11 @@ class CancelListingsTest extends TestCase
 
         $this->postJson(self::URL, ['listing_ids' => [$priority->id, $public->id]])
             ->assertOk()
-            ->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.0.listing_status', 'cancelled')
-            ->assertJsonPath('data.0.status', 'cancelled')
-            ->assertJsonStructure(['data', 'server_time']);
+            ->assertJsonCount(2, 'listings')
+            ->assertJsonPath('listings.0.listing_status', 'cancelled')
+            ->assertJsonPath('listings.0.status', 'cancelled')
+            ->assertJsonPath('listings.1.status', 'cancelled')
+            ->assertJsonStructure(['vendor', 'listings', 'claims', 'partners', 'stats', 'server_time']);
 
         foreach ([$priority, $public] as $listing) {
             $listing->refresh();
@@ -65,8 +66,9 @@ class CancelListingsTest extends TestCase
 
         $this->postJson(self::URL, ['listing_ids' => [$listing->id]])
             ->assertOk()
-            ->assertJsonPath('data.0.listing_status', 'cancelled')
-            ->assertJsonMissingPath('data.0.pickup_code');
+            ->assertJsonPath('listings.0.listing_status', 'cancelled')
+            ->assertJsonPath('listings.0.claim', null)
+            ->assertJsonMissingPath('listings.0.pickup_code');
 
         foreach ([$pending, $accepted] as $claim) {
             $claim->refresh();
@@ -86,7 +88,7 @@ class CancelListingsTest extends TestCase
 
         $this->postJson(self::URL, ['listing_ids' => [$pickedUp->id, $expired->id, $cancelled->id, $pastWindow->id]])
             ->assertOk()
-            ->assertJsonCount(0, 'data');
+            ->assertJsonPath('stats.active', 0);
 
         $this->assertSame(ListingStatus::PickedUp, $pickedUp->refresh()->listing_status);
         $this->assertSame(ListingStatus::Expired, $expired->refresh()->listing_status);
@@ -101,8 +103,9 @@ class CancelListingsTest extends TestCase
 
         $this->postJson(self::URL, ['listing_ids' => [$mine->id, $theirs->id]])
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.listing_id', $mine->id);
+            ->assertJsonCount(1, 'listings')
+            ->assertJsonPath('listings.0.listing_id', $mine->id)
+            ->assertJsonPath('listings.0.status', 'cancelled');
 
         $this->assertSame(ListingStatus::Public, $theirs->refresh()->listing_status);
     }
@@ -137,7 +140,7 @@ class CancelListingsTest extends TestCase
         $this->vendor->forceFill(['verification_status' => 'rejected'])->save();
         Sanctum::actingAs($this->vendor);
 
-        $this->postJson(self::URL, ['listing_ids' => [$listing->id]])->assertOk()->assertJsonCount(1, 'data');
+        $this->postJson(self::URL, ['listing_ids' => [$listing->id]])->assertOk()->assertJsonPath('listings.0.status', 'cancelled');
         $this->assertSame(ListingStatus::Cancelled, $listing->refresh()->listing_status);
     }
 }

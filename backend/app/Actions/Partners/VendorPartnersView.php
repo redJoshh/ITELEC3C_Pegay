@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * `VendorPartners.jsx` reads: `partners` (approved, in priority order), `requests` (pending)
  * and `other_charities` (verified, active charities with no pending or approved link).
  *
- * The vendor's partner endpoints return this until Dev A's A9 dashboard exists.
+ * Used by GET /vendor/partners, Dev A's vendor dashboard (A9) and vendor settings (A11).
  * Four queries in all, whatever the number of partners.
  */
 class VendorPartnersView
