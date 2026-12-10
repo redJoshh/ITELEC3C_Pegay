@@ -68,4 +68,20 @@ return [
         'timezone' => env('PEGAY_STANDING_TZ', 'Asia/Manila'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Notifications (Dev A, A13)
+    |--------------------------------------------------------------------------
+    | closing_soon_minutes: partner charities are warned when a partners-only
+    | window ends within this many minutes and nobody has claimed yet.
+    | window_ended_lookback_minutes: how far back the every-minute check looks
+    | for windows that ended unclaimed, so a missed scheduler tick still notifies.
+    | Times in emails are shown in pegay.standing_pickups.timezone.
+    */
+
+    'notifications' => [
+        'closing_soon_minutes' => 10,
+        'window_ended_lookback_minutes' => 60,
+    ],
+
 ];
