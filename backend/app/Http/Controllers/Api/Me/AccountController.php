@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Me;
 
+use App\Actions\Accounts\DeactivateOwnAccount;
 use App\Actions\Accounts\UpdateAvatar;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateAccountRequest;
@@ -9,6 +10,8 @@ use App\Http\Requests\UpdateContactRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -52,6 +55,16 @@ class AccountController extends Controller
         });
 
         return $this->respond($user);
+    }
+
+    /**
+     * POST /me/deactivate (A12): turns the account off and signs it out everywhere.
+     */
+    public function deactivate(Request $request, DeactivateOwnAccount $deactivateOwnAccount): Response
+    {
+        $deactivateOwnAccount->handle($request->user());
+
+        return response()->noContent();
     }
 
     private function respond(User $user): JsonResponse
